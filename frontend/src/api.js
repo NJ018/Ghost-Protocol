@@ -55,13 +55,15 @@ async function request(path, init = {}) {
   const data = await response.json().catch(() => null)
 
   if (!response.ok) {
+    // Ops reviewers have their own login page.
+    const loginPage = window.location.pathname.startsWith('/ops') ? '/ops/login' : '/login'
     if (
       response.status === 403 &&
       !path.startsWith('/auth/') &&
-      window.location.pathname !== '/login' &&
+      window.location.pathname !== loginPage &&
       (await isLoggedOut())
     ) {
-      window.location.assign('/login')
+      window.location.assign(loginPage)
     }
     throw new ApiError(response.status, errorMessage(data, response.status))
   }
@@ -96,6 +98,11 @@ export const requestOtp = (phone) => api.post('/auth/otp/request', { phone })
 // Logs the customer in. Returns { id, role: 'customer', phone }.
 // Throws ApiError 400 when the code is wrong, used or expired.
 export const verifyOtp = (phone, code) => api.post('/auth/otp/verify', { phone, code })
+
+// Ops reviewer login with username and password. Returns { id, role: 'ops_reviewer' | 'admin', username }.
+// Throws ApiError 400 for a wrong username or password (also for an account that isn't a
+// reviewer), 429 when locked out after 5 failed attempts.
+export const opsLogin = (username, password) => api.post('/auth/login', { username, password })
 
 // Ends the session. Returns { detail }.
 export const logout = () => api.post('/auth/logout')
@@ -209,3 +216,33 @@ export const submitApplication = (id, quoteId) =>
   usingSampleApi
     ? sample.submitApplication(id, quoteId)
     : api.post(`/applications/${id}/submit`, { quote_id: quoteId })
+
+// --- Ops review (design section 9, built in step 11). Ops reviewers and admins only ---
+
+// Applications waiting for a decision, the longest-waiting first. Returns
+// [{ id, customer_name, car, reasons: [reason code], in_review_since, plan_name, total }].
+export const getOpsQueue = () => api.get('/ops/queue')
+
+// One application in review. Throws ApiError 404 for one that isn't in review (or doesn't exist).
+// Returns {
+//   id, status, flags, created_at, policy_number,
+//   customer: { name, phone, email, city, zone },
+//   review: { id, reasons, created_at } | null,
+//   documents: { invoice: OpsDocument | null, id_proof: OpsDocument | null },
+//   invoice_fields: [{ name, label, read, confidence, confirmed, changed_by_customer }],
+//                     read: what the AI read; confirmed: what the customer confirmed
+//   id_fields: { full_name, date_of_birth, id_last4, confidence },
+//   checks: [{ check, value, against, result: 'pass' | 'flag' | 'not_checked', code, note, similarity? }],
+//   quote: { id, plan_code, plan_name, idv, total, breakdown } | null,
+// }
+// OpsDocument = { id, status, file_type: 'jpg' | 'png' | 'pdf', created_at }
+export const getOpsApplication = (id) => api.get(`/ops/applications/${id}`)
+
+// Not a call: the address of an uploaded document for an <img>, <iframe> or link.
+export const opsDocumentFileUrl = (id, docId) => `/api/ops/applications/${id}/documents/${docId}/file`
+
+// decision is 'approve', 'reject' or 'ask_customer'. The note is shown to the customer and is
+// required unless approving. Returns { status, policy_number, decision }.
+// Throws ApiError 400 for a missing note, 404 once the application has left review.
+export const decideApplication = (id, decision, note) =>
+  api.post(`/ops/applications/${id}/decision`, { decision, note })

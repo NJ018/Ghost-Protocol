@@ -4,11 +4,15 @@ import { ensureCsrfCookie, getHealth } from './api'
 import { STEPS } from './appState'
 import ApplicationProvider from './components/ApplicationProvider'
 import ApplyLayout from './components/ApplyLayout'
+import OpsLayout from './components/OpsLayout'
 import Car from './pages/Car'
 import Details from './pages/Details'
 import IdProof from './pages/IdProof'
 import Login from './pages/Login'
 import Needs from './pages/Needs'
+import OpsLogin from './pages/ops/OpsLogin'
+import OpsQueue from './pages/ops/OpsQueue'
+import OpsReview from './pages/ops/OpsReview'
 import Plans from './pages/Plans'
 import Result from './pages/Result'
 
@@ -96,7 +100,11 @@ export default function App() {
           <Route path="plans" element={<Plans />} />
           <Route path="result" element={<Result />} />
         </Route>
-        <Route path="/ops" element={<Page title="Ops review">The review queue is built in step 11.</Page>} />
+        <Route path="/ops/login" element={<OpsLogin />} />
+        <Route path="/ops" element={<OpsLayout />}>
+          <Route index element={<OpsQueue />} />
+          <Route path="applications/:id" element={<OpsReview />} />
+        </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
