@@ -139,10 +139,17 @@ def upload_document(request, application_id):
     doc_type = request.query_params.get("type")
     if doc_type not in Document.DocType.values:
         return Response({"detail": "type must be invoice or id_proof"}, status=http.HTTP_400_BAD_REQUEST)
-    if application.status not in journey.DOCUMENT_STAGE:
+    if application.status not in journey.DOCUMENT_STAGE + journey.REUPLOAD_STAGE:
         return wrong_status(application, "upload documents")
     serializer = UploadSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
+    if application.status in journey.REUPLOAD_STAGE:
+        # Checked but no plan chosen yet: a new document re-opens the checks, so a wrong ID
+        # can be replaced, and a replaced document is never used unchecked.
+        try:
+            status.move(application, Application.Status.DOCS_PENDING)
+        except status.InvalidStatusMove as exc:
+            return conflict(exc)
 
     try:
         result = documents.read_upload(application, serializer.validated_data["file"], doc_type)

@@ -15,8 +15,10 @@ ALLOWED_MOVES = {
     S.DRAFT: {S.DOCS_PENDING},  # details saved
     S.DOCS_PENDING: {S.NEEDS_CUSTOMER_ACTION, S.VERIFIED, S.FLAGGED},  # checks run
     S.NEEDS_CUSTOMER_ACTION: {S.DOCS_PENDING},  # re-upload
-    S.VERIFIED: {S.QUOTED},  # plan chosen
-    S.FLAGGED: {S.QUOTED},  # plan chosen
+    # Plan chosen, or the customer uploads a document again before choosing one: back to
+    # DOCS_PENDING so every check runs again on the new document.
+    S.VERIFIED: {S.QUOTED, S.DOCS_PENDING},
+    S.FLAGGED: {S.QUOTED, S.DOCS_PENDING},
     S.QUOTED: {S.ISSUED, S.IN_REVIEW},  # submitted, without or with flags
     S.IN_REVIEW: {S.ISSUED, S.NEEDS_CUSTOMER_ACTION, S.REJECTED},  # ops decision
     S.ISSUED: set(),
