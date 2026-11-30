@@ -38,7 +38,7 @@ export default function Login() {
     setError(null)
     try {
       await verifyOtp(phone, code)
-      navigate('/', { replace: true })
+      navigate('/apply', { replace: true })
     } catch (err) {
       setError(err.message)
       setBusy(false)
