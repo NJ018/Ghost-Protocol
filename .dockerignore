@@ -1,0 +1,11 @@
+# Images are built from the repository root (see docker-compose.yml).
+# Keep secrets, local environments and app data out of the build context.
+.env
+.git/
+**/.venv/
+**/node_modules/
+**/*.sqlite3
+**/uploads/
+**/.pytest_cache/
+**/__pycache__/
+frontend/dist/

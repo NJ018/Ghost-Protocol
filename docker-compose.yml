@@ -1,0 +1,76 @@
+# The whole app: docker compose up --build, then open http://localhost:5173
+#
+# Only the frontend publishes a port, so the browser sees one origin and the
+# session and CSRF cookies work as in docs/auth.md. Vite forwards /api, /admin
+# and /static to the backend container. The AI service is reachable only from
+# the other containers, and still checks X-Service-Token.
+
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    # No env_file: the dev server needs none of the secrets in .env.
+    environment:
+      API_PROXY_TARGET: http://backend:8000
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      # Keep the image's node_modules instead of the (possibly empty) host folder.
+      - /app/node_modules
+    depends_on:
+      - backend
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file: .env
+    environment:
+      AI_SERVICE_URL: http://ai_service:8001
+      DATABASE_URL: sqlite:////data/db.sqlite3
+      UPLOAD_DIR: /data/uploads
+    # Step 3 adds: && python manage.py seed
+    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    volumes:
+      - ./backend:/app/backend
+      - ./insurance_core:/app/insurance_core
+      - backend_data:/data
+    depends_on:
+      - ai_service
+    # Calls 127.0.0.1 inside the container: ALLOWED_HOSTS rejects "backend:8000".
+    # Slim images have no curl, so use Python.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=10)"]
+      interval: 10s
+      timeout: 15s
+      retries: 6
+      start_period: 20s
+
+  ai_service:
+    build:
+      context: .
+      dockerfile: ai_service/Dockerfile
+    env_file: .env
+    command: uvicorn main:app --host 0.0.0.0 --port 8001 --reload --reload-dir /app/ai_service --reload-dir /app/insurance_core
+    # No published port. Not on an internal network either: live mode calls Groq.
+    volumes:
+      - ./ai_service:/app/ai_service
+      - ./insurance_core:/app/insurance_core
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=5)"]
+      interval: 10s
+      timeout: 10s
+      retries: 6
+      start_period: 10s
+
+volumes:
+  # SQLite database and uploads, kept across rebuilds. Remove with: docker compose down -v
+  backend_data:

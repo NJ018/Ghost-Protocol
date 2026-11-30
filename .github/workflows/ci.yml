@@ -1,0 +1,119 @@
+# Runs every test on each push to main and each pull request.
+# No Groq key here: everything runs with AI_MODE=mock. scripts/eval_ai.py is run by hand.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.13"
+  NODE_VERSION: "22"
+  AI_MODE: mock
+
+jobs:
+  insurance_core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: insurance_core/pyproject.toml
+      - run: pip install -e insurance_core pytest==9.2.0
+      - run: pytest
+        working-directory: insurance_core
+
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            insurance_core/pyproject.toml
+      - run: sh scripts/make_env.sh
+      - run: pip install -r backend/requirements.txt -e insurance_core
+      - name: Django system check
+        run: python manage.py check
+        working-directory: backend
+      - name: No model change without a migration
+        run: python manage.py makemigrations --check --dry-run
+        working-directory: backend
+      - run: pytest
+        working-directory: backend
+
+  ai_service:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            ai_service/requirements.txt
+            insurance_core/pyproject.toml
+      - run: sh scripts/make_env.sh
+      - run: pip install -r ai_service/requirements.txt -e insurance_core
+      - run: pytest
+        working-directory: ai_service
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: sh scripts/make_env.sh
+      - name: Start the app
+        run: docker compose up -d --build --wait --wait-timeout 300
+      - name: Health through the frontend reports the AI service up
+        run: |
+          body=$(curl -fsS http://localhost:5173/api/health)
+          echo "$body"
+          echo "$body" | python3 -c 'import json, sys; assert json.load(sys.stdin)["ai_service"]["ok"] is True'
+      - name: The AI service port is not published
+        run: |
+          if curl -fsS --max-time 5 http://localhost:8001/health; then
+            echo "The AI service answered on the host, but its port must not be published." >&2
+            exit 1
+          fi
+      - name: Health still answers with the AI service stopped
+        run: |
+          docker compose stop ai_service
+          body=$(curl -fsS http://localhost:5173/api/health)
+          echo "$body"
+          echo "$body" | python3 -c 'import json, sys; assert json.load(sys.stdin)["ai_service"]["ok"] is False'
+      - name: Logs
+        if: failure()
+        run: docker compose logs
+      - name: Stop
+        if: always()
+        run: docker compose down -v
