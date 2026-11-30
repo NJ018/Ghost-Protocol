@@ -204,7 +204,7 @@ export default function Car() {
           <form onSubmit={handleConfirm}>
             <h2 className="text-lg font-semibold text-slate-900">Check your car's details</h2>
             <p className="mt-1 text-sm text-slate-600">
-              Compare each one with your invoice, correct anything that's wrong, and tick "This is correct".
+              Compare them with your invoice, correct anything that's wrong, then tick the box below.
             </p>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -226,19 +226,20 @@ export default function Car() {
                     {needsCheck && (
                       <p className="mt-1 text-xs text-amber-800">We weren't sure we read this correctly. Please check it.</p>
                     )}
-                    <label className="mt-2 flex items-center gap-2 text-sm text-slate-700">
-                      <input
-                        type="checkbox"
-                        className="h-4 w-4"
-                        checked={confirmed[field.name]}
-                        onChange={(e) => setConfirmed((c) => ({ ...c, [field.name]: e.target.checked }))}
-                      />
-                      This is correct
-                    </label>
                   </div>
                 )
               })}
             </div>
+
+            <label className="mt-4 flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 p-3 text-sm font-medium text-slate-800">
+              <input
+                type="checkbox"
+                className="h-4 w-4"
+                checked={unconfirmed.length === 0}
+                onChange={(e) => setConfirmed(allConfirmed(e.target.checked))}
+              />
+              I've checked these details against my invoice and they are correct
+            </label>
 
             {fixes.length > 0 && (
               <Alert tone="warning" title="Please fix this" className="mt-4">
@@ -274,7 +275,7 @@ export default function Car() {
                       ? 'Type the chassis number above.'
                       : missing.length
                         ? `Fill in: ${missing.map((f) => f.label.toLowerCase()).join(', ')}.`
-                        : `Tick "This is correct" for ${unconfirmed.length} more ${unconfirmed.length === 1 ? 'field' : 'fields'}.`}
+                        : 'Tick the box above to confirm the details.'}
                   </p>
                 )}
               </div>

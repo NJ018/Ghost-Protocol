@@ -15,6 +15,7 @@ To change them, edit and run `scripts/make_samples.py`. It rewrites the files an
 | `invoice_suv.jpg` | Clean invoice for Priya Sharma, Arvon Terra 2.0 TD diesel (above 1500cc). Matches id_priya.jpg |
 | `id_priya.jpg` | ID for Priya Sharma, to go with invoice_suv.jpg |
 | `id_clean.jpg` | ID for Rahul Verma. Upload it as the invoice to get WRONG_DOC_TYPE |
+| `id_kavya.jpg` | ID for Kavya Nair, to go with invoice_injection.jpg |
 | `id_name_mismatch.jpg` | ID for Rohan Mehta: doesn't match the Rahul Verma invoice (NAME_MISMATCH) |
 | `mock_timeout.png` | In mock mode the AI service answers 504 |
 | `mock_bad_output.png` | In mock mode the AI service answers 502 |

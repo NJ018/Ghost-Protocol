@@ -173,6 +173,7 @@ PRIYA_INVOICE = {
 
 RAHUL_ID = {"full_name": "Rahul Verma", "dob_printed": "12/04/1990", "gender": "Male", "id_number": "5123 4567 4821"}
 PRIYA_ID = {"full_name": "Priya Sharma", "dob_printed": "21/07/1992", "gender": "Female", "id_number": "6634 1209 7715"}
+KAVYA_ID = {"full_name": "Kavya Nair", "dob_printed": "05/02/1995", "gender": "Female", "id_number": "4417 8823 0596"}
 ROHAN_ID = {"full_name": "Rohan Mehta", "dob_printed": "03/09/1988", "gender": "Male", "id_number": "7781 2290 3356"}
 
 HIGH = 0.95
@@ -235,6 +236,8 @@ def build():
          # The mock returns the whole ID number on purpose: the service must cut it to 4 digits.
          {"answer": id_answer(RAHUL_ID, RAHUL_ID["id_number"])},
          "ID for Rahul Verma. Upload it as the invoice to get WRONG_DOC_TYPE"),
+        ("id_kavya.jpg", draw_id(KAVYA_ID), "JPEG", {"answer": id_answer(KAVYA_ID, "0596")},
+         "ID for Kavya Nair, to go with invoice_injection.jpg"),
         ("id_name_mismatch.jpg", draw_id(ROHAN_ID), "JPEG", {"answer": id_answer(ROHAN_ID, "3356")},
          "ID for Rohan Mehta: doesn't match the Rahul Verma invoice (NAME_MISMATCH)"),
         ("mock_timeout.png", draw_label("Mock mode: the model times out (504)"), "PNG",
