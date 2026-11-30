@@ -204,6 +204,8 @@ stateDiagram-v2
     DOCS_PENDING --> FLAGGED: mismatch found
     VERIFIED --> QUOTED: plan chosen
     FLAGGED --> QUOTED: plan chosen
+    VERIFIED --> DOCS_PENDING: document uploaded again
+    FLAGGED --> DOCS_PENDING: document uploaded again
     QUOTED --> ISSUED: submitted, no flags
     QUOTED --> IN_REVIEW: submitted, has flags
     IN_REVIEW --> ISSUED: ops approves
