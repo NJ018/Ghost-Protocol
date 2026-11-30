@@ -429,12 +429,13 @@ export async function createQuote(id, body) {
   if (!app.vehicle) throw new ApiError(400, 'Confirm the car first.')
   let config
   let plan = null
-  if (body.plan_code) {
+  if (body.plan_code && body.plan_code !== 'CUSTOM') {
     plan = PLANS.find((p) => p.code === body.plan_code)
     if (!plan) throw new ApiError(400, `Unknown plan ${body.plan_code}`)
     config = planConfig(plan, app.preferences?.coverage_amount ?? null)
   } else {
-    config = body.config
+    const { cover_level, coverage_amount = null, addons = [], deductible = 0 } = body
+    config = { cover_level, coverage_amount, addons, deductible }
   }
   const breakdown = price(config, app.vehicle, app.customer.zone)
   const quote = {

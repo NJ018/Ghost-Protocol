@@ -205,8 +205,8 @@ export const savePreferences = (id, keys) =>
 export const getRecommendations = (id) =>
   usingSampleApi ? sample.getRecommendations(id) : api.post(`/applications/${id}/recommendations`)
 
-// Screen 5. Body { plan_code } for a catalogue plan, or { config: { cover_level, coverage_amount,
-// addons, deductible } } for "Build your own". Prices it with insurance_core and saves it.
+// Screen 5. Body { plan_code } for a catalogue plan, or { plan_code: 'CUSTOM', cover_level,
+// coverage_amount, addons, deductible } for "Build your own". Prices it with insurance_core and saves it.
 // Returns Quote. Throws ApiError 400 for a coverage amount outside the band (the message gives
 // the range) or an own-damage add-on on legal_minimum.
 export const createQuote = (id, body) =>
