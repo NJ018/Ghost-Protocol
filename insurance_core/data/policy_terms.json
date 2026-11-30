@@ -1,0 +1,101 @@
+{
+  "_about": "Short, fictional policy terms for FirstCover, split into sections the assistant can cite by ID (docs/design.md sections 3 and 8.2). 'applies_to' lists plan codes, add-on codes, or 'ALL'. These are not real insurance terms.",
+  "sections": [
+    {
+      "id": "GEN-COVER-1",
+      "applies_to": ["ALL"],
+      "title": "Policy period",
+      "text": "A new-car policy gives 3 years of third-party cover. Plans with own-damage cover also give 1 year of own-damage cover. The whole premium is paid upfront."
+    },
+    {
+      "id": "GEN-PA-1",
+      "applies_to": ["ALL"],
+      "title": "Personal accident cover",
+      "text": "Every plan includes personal accident cover for the owner-driver: a payment if the owner-driver is killed or permanently disabled in an accident involving the insured car."
+    },
+    {
+      "id": "GEN-IDV-1",
+      "applies_to": ["ALL"],
+      "title": "Insured declared value (IDV)",
+      "text": "The IDV is the most we pay if the car is stolen or written off. For a new car it starts at the ex-showroom price minus 5%. You can choose an IDV between 90% and 110% of that figure; a higher IDV costs more."
+    },
+    {
+      "id": "GEN-GST-1",
+      "applies_to": ["ALL"],
+      "title": "Tax",
+      "text": "GST of 18% is added to the whole premium."
+    },
+    {
+      "id": "PLAN-TPS-1",
+      "applies_to": ["TPS"],
+      "title": "What Third-Party Shield covers",
+      "text": "Damage to other people's property and injury or death of other people caused by your car, for 3 years. It does not pay for any damage to your own car, or for theft of your car."
+    },
+    {
+      "id": "PLAN-TPS-2",
+      "applies_to": ["TPS"],
+      "title": "Add-ons with Third-Party Shield",
+      "text": "Zero depreciation, engine protection and return to invoice need own-damage cover, so they cannot be added to Third-Party Shield."
+    },
+    {
+      "id": "PLAN-OD-1",
+      "applies_to": ["CB", "CS", "CP", "MG", "TC"],
+      "title": "Own-damage cover",
+      "text": "Pays to repair or replace your car after an accident, fire, theft, flood, storm, riot or damage while being transported. It does not cover normal wear, mechanical or electrical breakdown, driving without a valid licence, or driving under the influence of alcohol or drugs."
+    },
+    {
+      "id": "PLAN-OD-2",
+      "applies_to": ["CB", "CS", "CP", "MG", "TC"],
+      "title": "Depreciation on parts",
+      "text": "Without zero depreciation, claims for replaced parts are reduced for wear: 50% for rubber, plastic and nylon parts, 30% for fibreglass, and nothing for metal parts on a car under 6 months old."
+    },
+    {
+      "id": "PLAN-CS-1",
+      "applies_to": ["CS"],
+      "title": "City Saver deductible",
+      "text": "City Saver has a voluntary deductible of Rs 5,000. You pay the first Rs 5,000 of each own-damage claim and we pay the rest. In return the own-damage premium is 10% lower."
+    },
+    {
+      "id": "ADD-ZD-1",
+      "applies_to": ["ZD", "CP", "MG", "TC"],
+      "title": "Zero depreciation: what it covers",
+      "text": "Claims for replaced parts are paid in full, with no deduction for wear."
+    },
+    {
+      "id": "ADD-ZD-2",
+      "applies_to": ["ZD", "CP", "MG", "TC"],
+      "title": "Zero depreciation: limits",
+      "text": "Covers up to 2 own-damage claims in the policy year. It does not cover tyres and tubes unless they are damaged in the same accident as the car, or the cost of batteries."
+    },
+    {
+      "id": "ADD-EP-1",
+      "applies_to": ["EP", "MG", "TC"],
+      "title": "Engine protection: what it covers",
+      "text": "Covers damage to the engine and gearbox caused by water getting in, for example when the car is driven through or parked in a flooded street. Own-damage cover alone excludes this."
+    },
+    {
+      "id": "ADD-EP-2",
+      "applies_to": ["EP", "MG", "TC"],
+      "title": "Engine protection: limits",
+      "text": "Does not cover engine damage from wear, from a manufacturing fault, or from oil leaking after a known problem was not repaired. Starting the engine again after it has stopped in water may reduce the claim."
+    },
+    {
+      "id": "ADD-RTI-1",
+      "applies_to": ["RTI", "TC"],
+      "title": "Return to invoice",
+      "text": "If the car is stolen and not found, or damaged beyond repair, we pay the invoice value of the car, including road tax and registration, instead of the IDV."
+    },
+    {
+      "id": "ADD-RSA-1",
+      "applies_to": ["RSA", "CS", "CP", "TC"],
+      "title": "Roadside assistance",
+      "text": "Help on the road at any time: towing to the nearest garage up to 50 km, flat tyre change, battery jump-start, delivery of up to 5 litres of fuel (you pay for the fuel), and help if you lock your keys in the car. Up to 4 call-outs a year."
+    },
+    {
+      "id": "GEN-DED-1",
+      "applies_to": ["ALL"],
+      "title": "Voluntary deductible",
+      "text": "A voluntary deductible is the part of each own-damage claim you agree to pay yourself. A Rs 2,500 deductible lowers the own-damage premium by 5%, and Rs 5,000 lowers it by 10%."
+    }
+  ]
+}

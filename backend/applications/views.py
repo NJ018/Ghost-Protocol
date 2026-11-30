@@ -1,3 +1,11 @@
-from django.shortcuts import render
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
 
-# Create your views here.
+from .models import Plan
+from .serializers import PlanSerializer
+
+
+@api_view(["GET"])
+def plans(request):
+    """The plan catalogue. Any logged-in user (DRF default: IsAuthenticated)."""
+    return Response(PlanSerializer(Plan.objects.all(), many=True).data)

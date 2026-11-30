@@ -1,0 +1,59 @@
+{
+  "_about": "The plan catalogue (docs/design.md section 7). Add-on codes are keys of rates.json 'addons'. deductible is in rupees, null for a third-party-only plan. Loaded into the plans table by 'python manage.py seed'.",
+  "plans": [
+    {
+      "code": "TPS",
+      "name": "Third-Party Shield",
+      "own_damage": false,
+      "addons": [],
+      "deductible": null,
+      "tags": ["legal_minimum", "lowest_price"],
+      "summary": "The cover the law requires: damage or injury you cause to other people, for 3 years, plus personal accident cover for you as the driver. Damage to your own car is not covered."
+    },
+    {
+      "code": "CB",
+      "name": "Comprehensive Basic",
+      "own_damage": true,
+      "addons": [],
+      "deductible": 0,
+      "tags": ["own_damage"],
+      "summary": "Covers your own car against accidents, theft, fire and floods for 1 year, plus 3 years of third-party cover and personal accident cover. No add-ons."
+    },
+    {
+      "code": "CS",
+      "name": "City Saver",
+      "own_damage": true,
+      "addons": ["RSA"],
+      "deductible": 5000,
+      "tags": ["own_damage", "roadside_help", "deductible"],
+      "summary": "Comprehensive cover with roadside assistance at a lower price, because you pay the first Rs 5,000 of each own-damage claim yourself."
+    },
+    {
+      "code": "CP",
+      "name": "Comprehensive Plus",
+      "own_damage": true,
+      "addons": ["ZD", "RSA"],
+      "deductible": 0,
+      "tags": ["own_damage", "zero_dep", "roadside_help"],
+      "summary": "Comprehensive cover where replaced parts are paid in full with no deduction for wear, plus roadside assistance."
+    },
+    {
+      "code": "MG",
+      "name": "Monsoon Guard",
+      "own_damage": true,
+      "addons": ["ZD", "EP"],
+      "deductible": 0,
+      "tags": ["own_damage", "zero_dep", "engine_protection"],
+      "summary": "Comprehensive cover for areas where roads flood: zero depreciation plus engine protection against water getting into the engine."
+    },
+    {
+      "code": "TC",
+      "name": "Total Care",
+      "own_damage": true,
+      "addons": ["ZD", "EP", "RTI", "RSA"],
+      "deductible": 0,
+      "tags": ["own_damage", "zero_dep", "engine_protection", "invoice_value_back", "roadside_help"],
+      "summary": "Every add-on we offer: zero depreciation, engine protection, return to invoice if the car is stolen or written off, and roadside assistance."
+    }
+  ]
+}

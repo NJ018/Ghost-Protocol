@@ -1,0 +1,11 @@
+make,model,variant,fuel,engine_cc,ex_showroom_price
+Kestrel,Mini,0.8 E,petrol,796,415000
+Kestrel,Mini,1.0 S,cng,998,560000
+Velora,Hatch,1.0 LX,petrol,998,620000
+Velora,Hatch,1.2 VX,petrol,1197,800000
+Velora,Hatch,1.2 ZX AMT,petrol,1197,875000
+Nimbra,Urban,1.2 S,petrol,1199,710000
+Velora,Sedan,1.5 VX,diesel,1493,1150000
+Kestrel,Cross,1.5 SX,petrol,1462,1240000
+Arvon,Terra,2.0 TD,diesel,1956,1890000
+Arvon,Terra,2.0 TD AT,diesel,1956,2075000

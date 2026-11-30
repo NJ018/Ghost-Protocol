@@ -142,7 +142,8 @@ erDiagram
 | vehicles | id, application_id, make, model, variant, fuel, engine_cc, ex_showroom_price, chassis_no, engine_no, invoice_date, dealer_name, confirmed_by_customer | Values after the customer has confirmed them |
 | preferences | id, application_id, keys (JSON), source (`form` or `assistant`), updated_at | See section 7 for the keys |
 | chat_messages | id, application_id, role (`customer` or `assistant`), text, created_at | Django sends the last 10 turns with each chat call |
-| plans | code, name, own_damage (bool), addons (JSON), deductible, tags (JSON), summary | Seeded from `insurance_core/data/plans.json` |
+| plans | code, name, own_damage (bool), addons (JSON), deductible, tags (JSON), summary, position | Seeded from `insurance_core/data/plans.json`. `position` keeps the catalogue order |
+| price_list | id, make, model, variant, fuel, engine_cc, ex_showroom_price | Seeded from `backend/data/seed/price_list.csv`. The rules compare invoices against it |
 | quotes | id, application_id, plan_code or `CUSTOM`, config (JSON), idv, breakdown (JSON), total, created_at | Every price shown to the customer is saved here |
 | review_tasks | id, application_id, reasons (JSON), decision, reviewer_id, reviewer_note, decided_at | |
 | ai_logs | id, application_id, pipeline, model, prompt_version, output (JSON), latency_ms, ok, created_at | Written by Django from the `meta` the AI service returns. No images and no personal details |

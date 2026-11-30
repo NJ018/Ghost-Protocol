@@ -1,0 +1,33 @@
+{
+  "_about": "Rate tables for FirstCover pricing (docs/design.md section 6). Third-party rates are researched (A5); everything else is made up for this exercise (A8). Rates are fractions of IDV: 0.026 means 2.6%. Amounts are whole rupees.",
+  "standard_idv_factor": 0.95,
+  "idv_band": {"min": 0.90, "max": 1.10},
+  "cc_bands": [
+    {"code": "upto_1000", "label": "Up to 1000cc", "min_cc": 0, "max_cc": 1000},
+    {"code": "1001_1500", "label": "1001-1500cc", "min_cc": 1001, "max_cc": 1500},
+    {"code": "above_1500", "label": "Above 1500cc", "min_cc": 1501, "max_cc": null}
+  ],
+  "third_party_3yr": {
+    "upto_1000": 6521,
+    "1001_1500": 10640,
+    "above_1500": 24596
+  },
+  "own_damage_rate": {
+    "upto_1000": {"A": 0.024, "B": 0.023},
+    "1001_1500": {"A": 0.026, "B": 0.025},
+    "above_1500": {"A": 0.028, "B": 0.027}
+  },
+  "addons": {
+    "ZD": {"name": "Zero depreciation", "kind": "percent_of_idv", "rate": 0.004, "needs_own_damage": true},
+    "EP": {"name": "Engine protection", "kind": "percent_of_idv", "rate": 0.0015, "needs_own_damage": true},
+    "RTI": {"name": "Return to invoice", "kind": "percent_of_idv", "rate": 0.002, "needs_own_damage": true},
+    "RSA": {"name": "Roadside assistance", "kind": "flat", "amount": 299, "needs_own_damage": false}
+  },
+  "deductible_discount": {
+    "0": 0,
+    "2500": 0.05,
+    "5000": 0.10
+  },
+  "pa_cover": 450,
+  "gst_rate": 0.18
+}

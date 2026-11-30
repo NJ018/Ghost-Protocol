@@ -1,0 +1,17 @@
+{
+  "_about": "Cities in Zone A for own-damage rates (A11). Every other city is Zone B. Match on the city name, trimmed and case-insensitive.",
+  "default_zone": "B",
+  "zone_a_cities": [
+    "Delhi",
+    "New Delhi",
+    "Mumbai",
+    "Navi Mumbai",
+    "Kolkata",
+    "Chennai",
+    "Bengaluru",
+    "Bangalore",
+    "Hyderabad",
+    "Pune",
+    "Ahmedabad"
+  ]
+}

@@ -12,5 +12,5 @@ def csrf(request):
     return Response({"detail": "CSRF cookie set"})
 
 
-# Built in step 3 (docs/auth.md, "Authentication"):
+# Built in step 4 (docs/auth.md, "Authentication"):
 # otp/request, otp/verify, login, logout, me
