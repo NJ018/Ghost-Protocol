@@ -1,6 +1,6 @@
 # Build steps for FirstCover v1
 
-We build FirstCover v1 in 10 steps. Each step ends with something we can run or test, so a teammate can check it before the next step starts on top of it.
+We build FirstCover v1 in 11 steps. Each step ends with something we can run or test, so a teammate can check it before the next step starts on top of it.
 
 The app has four parts (design §2):
 
@@ -23,15 +23,16 @@ Where to look things up:
 | Step | What we build | Where | Priority | Depends on | Status |
 |---|---|---|---|---|---|
 | 1 | Project setup | all four parts | Must | none | Done |
-| 2 | Database models and seed data | backend, insurance_core | Must | 1 | |
-| 3 | Login, sessions and permissions | backend | Must (customer OTP), Should (ops login, lockout, audit log) | 2 | |
-| 4 | Pricing and plan ranking | insurance_core | Must | 1 | |
-| 5 | Validation rules and application status | backend | Must | 2 | |
-| 6 | Document extraction | ai_service, backend | Must (invoice), Should (ID) | 1, 5 | |
-| 7 | Customer API | backend | Must | 3, 4, 5, 6 | |
-| 8 | Frontend: the five screens | frontend | Must (custom builder is Should) | 1, then 3 and 7 | |
-| 9 | Assistant | ai_service, backend | Should (policy questions are Could) | 4, 7 | |
-| 10 | Ops review, AI evaluation and wrap-up | backend, frontend, scripts | Should | 3, 7, 8 | |
+| 2 | Docker and CI pipeline | all four parts, repo root | Must (CI), Should (Docker) | 1 | |
+| 3 | Database models and seed data | backend, insurance_core | Must | 1 | |
+| 4 | Login, sessions and permissions | backend | Must (customer OTP), Should (ops login, lockout, audit log) | 3 | |
+| 5 | Pricing and plan ranking | insurance_core | Must | 1 | |
+| 6 | Validation rules and application status | backend | Must | 3 | |
+| 7 | Document extraction | ai_service, backend | Must (invoice), Should (ID) | 1, 6 | |
+| 8 | Customer API | backend | Must | 4, 5, 6, 7 | |
+| 9 | Frontend: the five screens | frontend | Must (custom builder is Should) | 1, then 4 and 8 | |
+| 10 | Assistant | ai_service, backend | Should (policy questions are Could) | 5, 8 | |
+| 11 | Ops review, AI evaluation and wrap-up | backend, frontend, scripts | Should | 4, 8, 9 | |
 
 ### Who can work in parallel
 
@@ -39,12 +40,13 @@ After step 1, the four of us can split into tracks:
 
 | Track | Steps |
 |---|---|
-| Django | 2 → 3 → 5, then 7 |
-| insurance_core | 4, then help with 7 |
-| AI service | 6 (start with the token check, schemas and the mock; Django's side once step 5 is in), then 9 |
-| Frontend | 8 (build the screens against fixed sample responses until the API is ready), then the ops screen in 10 |
+| Deployment | 2, then keep CI green and the Compose file up to date as later steps add things |
+| Django | 3 → 4 → 6, then 8 |
+| insurance_core | 5, then help with 8 |
+| AI service | 7 (start with the token check, schemas and the mock; Django's side once step 6 is in), then 10 |
+| Frontend | 9 (build the screens against fixed sample responses until the API is ready), then the ops screen in 11 |
 
-Step 4 needs nothing from Django, so it can start straight after step 1.
+Steps 2 and 5 need nothing from Django, so both can start straight after step 1. Once step 2 is in, every pull request after it runs the tests automatically.
 
 If we run short on time, we drop work in this order: the Could items, then the Should items (design §15).
 
@@ -71,7 +73,44 @@ If we run short on time, we drop work in this order: the Could items, then the S
 
 ---
 
-## Step 2: Database models and seed data
+## Step 2: Docker and CI pipeline
+
+**Goal:** `docker compose up` starts the whole app from a fresh clone, and every push and pull request runs all the tests automatically. The three-terminal setup in the README keeps working alongside it.
+
+**Tasks: Docker (Should)**
+- `backend/Dockerfile` and `ai_service/Dockerfile` on `python:3.13-slim`. Build from the repository root, so each image can install `insurance_core` as well as its own `requirements.txt`.
+- `frontend/Dockerfile` on `node:22-slim`, running the Vite dev server with `--host 0.0.0.0`. The proxy target in `vite.config.js` is fixed to `http://127.0.0.1:8000`. Read it from an `API_PROXY_TARGET` variable instead, with the current value as the default, so the container can point it at `http://backend:8000`.
+- `.dockerignore` at the root: `.env`, `.git/`, `.venv/`, `node_modules/`, `*.sqlite3`, `uploads/`, `.pytest_cache/`.
+- `docker-compose.yml` with three services:
+  - `frontend`: the only service with a published port (5173), so the browser still sees one origin and the session cookies work as in auth.md.
+  - `backend`: runs `migrate`, then `runserver 0.0.0.0:8000`. Add `seed` to the start command once step 3 adds it. The SQLite database and uploads go on a named volume (`DATABASE_URL=sqlite:////data/db.sqlite3`, `UPLOAD_DIR=/data/uploads`), so they survive a rebuild.
+  - `ai_service`: `uvicorn main:app --host 0.0.0.0 --port 8001`, with no published port, so only the other containers can reach it. The token check still applies. Don't mark the network `internal: true`: that would also block the AI service's calls to Groq in live mode.
+  - All three read the root `.env` through `env_file`. Compose sets the values that differ inside containers: `AI_SERVICE_URL=http://ai_service:8001` and the two data paths above.
+  - Mount each service's source folder, so code changes reload without a rebuild.
+  - Health checks for `backend` and `ai_service` that call `/api/health` and `/health` on `127.0.0.1` inside the container, with Python (slim images have no curl). Calling `backend:8000` from another container would get a 400, because `ALLOWED_HOSTS` only allows `localhost` and `127.0.0.1`.
+- `.env.example`: a note that Compose overrides `AI_SERVICE_URL`, `DATABASE_URL` and `UPLOAD_DIR`.
+- README: a short "Running with Docker" section before the three-terminal instructions, including how to create the ops superuser (`docker compose exec backend python manage.py createsuperuser`) and where the OTP code is printed (`docker compose logs -f backend`).
+
+**Tasks: CI (Must)**
+- `.github/workflows/ci.yml`, run on every push to `main` and every pull request. Jobs run in parallel:
+  - `insurance_core`: Python 3.13, install the package and pytest, run `pytest`.
+  - `backend`: install `requirements.txt` and `insurance_core`, then `python manage.py check`, `python manage.py makemigrations --check --dry-run` (fails when a model changes without a migration, which matters from step 3 on), and `pytest`.
+  - `ai_service`: install and run `pytest` with `AI_MODE=mock`.
+  - `frontend`: `npm ci`, `npm run lint`, `npm run build`.
+  - `docker` (once the Docker tasks are in): `docker compose up -d --build --wait`, check that `http://localhost:5173/api/health` reports the AI service as up, then `docker compose down`.
+- Secrets: Django refuses to start without `DJANGO_SECRET_KEY`, so each job writes its own `.env` from `.env.example` with random values for `DJANGO_SECRET_KEY` and `AI_SERVICE_TOKEN`. CI has no Groq key and runs everything in mock mode. `scripts/eval_ai.py` stays a manual run with a real key (step 11).
+- Cache pip and npm downloads with the `cache` option of `setup-python` and `setup-node`.
+- On GitHub, protect `main` so a pull request can only be merged when CI passes. Add a CI status badge to the top of the README.
+
+**Done when**
+- On a fresh clone: `cp .env.example .env`, set the two secrets, run `docker compose up --build`, and http://localhost:5173 loads and `/api/health` reports the AI service as up.
+- With the `ai_service` container stopped, `/api/health` still answers and reports the AI service as down (the same check as step 1).
+- `curl http://localhost:8001/health` from your own machine fails, because that port isn't published.
+- A pull request shows every CI job green, and a test that is made to fail turns it red.
+
+---
+
+## Step 3: Database models and seed data
 
 **Goal:** every table exists, and the reference data is loaded from files.
 
@@ -98,7 +137,7 @@ If we run short on time, we drop work in this order: the Could items, then the S
 
 ---
 
-## Step 3: Login, sessions and permissions
+## Step 4: Login, sessions and permissions
 
 **Goal:** customers log in with phone and OTP, ops reviewers with a password, and every endpoint only lets in the right people. Everything here is specified in auth.md.
 
@@ -119,7 +158,7 @@ If we run short on time, we drop work in this order: the Could items, then the S
 
 ---
 
-## Step 4: Pricing and plan ranking
+## Step 5: Pricing and plan ranking
 
 **Goal:** the premium calculator and the recommender in `insurance_core`, giving exactly the figures in design §6 and §7.
 
@@ -131,7 +170,7 @@ If we run short on time, we drop work in this order: the Could items, then the S
   - `price(config, car, zone)`, which returns each line of the breakdown, the net amount, GST and the total
 - Round each line to the nearest rupee before adding. A third-party-only plan has no own damage, no add-ons and no deductible. Raise a clear error for a coverage amount outside the band, and for an own-damage add-on on `legal_minimum`.
 - `insurance_core/recommend.py`, following design §7: filter, price, score, sort, top 3, "just over your budget", and reason codes on every plan.
-- `insurance_core/terms.py`: loads `policy_terms.json` (used by the assistant in step 9).
+- `insurance_core/terms.py`: loads `policy_terms.json` (used by the assistant in step 10).
 
 **Tests (`insurance_core/tests/`)**
 - Monsoon Guard, Velora Hatch, Delhi: net ₹35,030, GST ₹6,305, total ₹41,335.
@@ -146,7 +185,7 @@ If we run short on time, we drop work in this order: the Could items, then the S
 
 ---
 
-## Step 5: Validation rules and application status
+## Step 6: Validation rules and application status
 
 **Goal:** the document checks from design §5 as plain functions in Django, plus the status machine.
 
@@ -161,7 +200,7 @@ If we run short on time, we drop work in this order: the Could items, then the S
 
 ---
 
-## Step 6: Document extraction
+## Step 7: Document extraction
 
 **Goal:** a customer uploads an invoice or ID, the AI service reads it, and Django checks and saves the result. This works with the real model and with the mock.
 
@@ -190,9 +229,9 @@ If we run short on time, we drop work in this order: the Could items, then the S
 
 ---
 
-## Step 7: Customer API
+## Step 8: Customer API
 
-**Goal:** every customer endpoint from design §4, connected to steps 3 to 6.
+**Goal:** every customer endpoint from design §4, connected to steps 4 to 7.
 
 **Tasks**
 - `POST /api/applications` saves the details and sets the zone from the city.
@@ -216,16 +255,16 @@ If we run short on time, we drop work in this order: the Could items, then the S
 
 ---
 
-## Step 8: Frontend: the five screens
+## Step 9: Frontend: the five screens
 
 **Goal:** a customer can go through the whole journey in the browser, on a phone-sized screen as well as a laptop.
 
 **Tasks**
 - Use `src/api.js` for every call. Don't set `Content-Type` for file uploads.
-- Screen 1, Your details: name, phone, email, city (after the login from step 3).
+- Screen 1, Your details: name, phone, email, city (after the login from step 4).
 - Screen 2, Your car: invoice upload and chassis number input, then an editable form with the extracted fields. Highlight low-confidence fields and require the customer to confirm every field. Show fixable problems (wrong file, blurry scan) with a re-upload button. If the AI service is offline, show the empty form for manual entry.
 - Screen 3, Your ID: upload and show the extracted name. Never show more than the last 4 digits of the ID number.
-- Screen 4, What you need: the questions from design §7, with a coverage slider limited to the IDV band. Leave space for the assistant panel from step 9.
+- Screen 4, What you need: the questions from design §7, with a coverage slider limited to the IDV band. Leave space for the assistant panel from step 10.
 - Screen 5, Choose and submit: 3 plan cards with the price breakdown and a short reason, a "just over your budget" card, and a "Build your own" tab (Should) that prices live and disables zero depreciation, engine protection and return to invoice for `legal_minimum`. A submit button, then a result screen showing ISSUED with the policy number, IN_REVIEW, or what the customer needs to fix.
 - A progress indicator, loading and error states, and a logout button. Label the OTP as simulated.
 - Write a comment above each API call in `api.js` describing what it returns, since we don't have TypeScript to check it.
@@ -234,7 +273,7 @@ If we run short on time, we drop work in this order: the Could items, then the S
 
 ---
 
-## Step 9: Assistant
+## Step 10: Assistant
 
 **Goal:** the chat panel on screen 4 fills in the questions from free text, recommends plans through tools, and never shows a price Django didn't calculate.
 
@@ -261,7 +300,7 @@ If we run short on time, we drop work in this order: the Could items, then the S
 
 ---
 
-## Step 10: Ops review, AI evaluation and wrap-up
+## Step 11: Ops review, AI evaluation and wrap-up
 
 **Goal:** flagged applications can be decided by a person, the AI is measured, and the repo is ready to hand in.
 
@@ -272,7 +311,7 @@ If we run short on time, we drop work in this order: the Could items, then the S
 - `scripts/eval_ai.py`: runs the sets in design §10 against the AI service with a real key and writes `docs/ai-eval-results.md`, recording failures as well as passes.
 - Fill in `docs/ai-workflow.md`: what we asked coding assistants to do, the rules we gave them, and what we checked by hand.
 - Update the README: the team section, the known limitations, and the test and evaluation results.
-- Could, if there is time: Hindi replies, a Playwright journey test, a Docker setup with the AI service on an internal network only.
+- Could, if there is time: Hindi replies, a Playwright journey test (added to CI as its own job).
 - Rehearse the demo: one clean application that gets issued, and one with a name mismatch that goes through ops review.
 
 **Done when**
@@ -286,10 +325,10 @@ If we run short on time, we drop work in this order: the Could items, then the S
 
 | Time | Steps |
 |---|---|
-| 0:00 to 0:30 | 1 (done), then 2 started |
-| 0:30 to 1:30 | 2 and 3 (Django), 4 (insurance_core), 6 AI service side (AI), 8 against sample data (frontend) |
-| 1:30 to 2:30 | 5 and 7 (Django), 6 Django side, 8 connected to login and the real API |
-| 2:30 to 3:30 | 9, and the ops part of 10 |
+| 0:00 to 0:30 | 1 (done), then 2 (deployment) and 3 (Django) started |
+| 0:30 to 1:30 | 2 finished (deployment), 3 and 4 (Django), 5 (insurance_core), 7 AI service side (AI), 9 against sample data (frontend) |
+| 1:30 to 2:30 | 6 and 8 (Django), 7 Django side, 9 connected to login and the real API |
+| 2:30 to 3:30 | 10, and the ops part of 11 |
 | 3:30 to 4:00 | Tests, fixes, evaluation run, README, demo rehearsal |
 
-Login (step 3) is new work compared with the first plan. If time is short, keep customer OTP login and the owner checks (Must), and drop the ops lockout and audit log first.
+Login (step 4) is new work compared with the first plan. If time is short, keep customer OTP login and the owner checks (Must), and drop the ops lockout and audit log first.
