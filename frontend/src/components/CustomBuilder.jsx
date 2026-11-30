@@ -19,9 +19,10 @@ const PRICE_DELAY_MS = 300 // wait for the customer to stop moving the slider be
 // a quote; this component never works out a price itself.
 export default function CustomBuilder({ app, selectedQuote, onChoose }) {
   const idv = app.idv
+  const prefs = app.preferences?.keys ?? app.preferences // the API nests the answers under keys
   const [cover, setCover] = useState(() => ({
-    cover_level: app.preferences?.cover_level ?? 'my_car_too',
-    percent: percentFor(app.preferences?.coverage_amount, idv),
+    cover_level: prefs?.cover_level ?? 'my_car_too',
+    percent: percentFor(prefs?.coverage_amount, idv),
     addons: [],
     deductible: 0,
   }))
