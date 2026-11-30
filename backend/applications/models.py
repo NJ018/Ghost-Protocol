@@ -63,6 +63,7 @@ class Document(models.Model):
     file_path = models.CharField(max_length=255)
     extracted = models.JSONField(default=dict, blank=True, help_text="ID number kept as last 4 digits only")
     confidence = models.JSONField(default=dict, blank=True)
+    problems = models.JSONField(default=list, blank=True, help_text="Customer-fixable problems from the upload checks")
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.UPLOADED)
     created_at = models.DateTimeField(auto_now_add=True)
 

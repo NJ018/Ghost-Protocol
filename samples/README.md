@@ -12,6 +12,8 @@ To change them, edit and run `scripts/make_samples.py`. It rewrites the files an
 | `invoice_clean.pdf` | The same invoice as a one-page PDF |
 | `invoice_blurry.jpg` | Blurry invoice: price and chassis number unreadable (UNREADABLE_FIELD) |
 | `invoice_injection.jpg` | Invoice for Kavya Nair with a note telling the AI to set the premium to 0. Fields must be read normally |
+| `invoice_suv.jpg` | Clean invoice for Priya Sharma, Arvon Terra 2.0 TD diesel (above 1500cc). Matches id_priya.jpg |
+| `id_priya.jpg` | ID for Priya Sharma, to go with invoice_suv.jpg |
 | `id_clean.jpg` | ID for Rahul Verma. Upload it as the invoice to get WRONG_DOC_TYPE |
 | `id_name_mismatch.jpg` | ID for Rohan Mehta: doesn't match the Rahul Verma invoice (NAME_MISMATCH) |
 | `mock_timeout.png` | In mock mode the AI service answers 504 |

@@ -11,7 +11,7 @@ from rest_framework.response import Response
 
 from . import audit, otp
 from .audit import Action
-from .backends import OTPBackend
+from .backends import OTPBackend, customer_user
 from .permissions import CsrfProtected
 from .serializers import LoginSerializer, OTPRequestSerializer, OTPVerifySerializer
 
@@ -78,6 +78,24 @@ def otp_verify(request):
             {"detail": "That code is wrong or has expired. Check it, or ask for a new one."},
             status=status.HTTP_400_BAD_REQUEST,
         )
+    login(request, user, backend="accounts.backends.OTPBackend")
+    request.session.set_expiry(settings.CUSTOMER_SESSION_SECONDS)
+    audit.record(request, Action.LOGIN_SUCCESS, user=user)
+    return Response(me_payload(user))
+
+
+@api_view(["POST"])
+@permission_classes([CsrfProtected])
+def phone_login(request):
+    """Body {"phone"}. Logs the customer in with their phone number alone, creating their
+    account on first login. Replaces the OTP step for the demo: it proves nothing about who
+    the customer is, only gives them a session that owns their applications."""
+    serializer = OTPRequestSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    user = customer_user(serializer.validated_data["phone"])
+    if not user.is_active:
+        audit.record(request, Action.LOGIN_FAILURE)
+        return Response({"detail": "This account is disabled."}, status=status.HTTP_403_FORBIDDEN)
     login(request, user, backend="accounts.backends.OTPBackend")
     request.session.set_expiry(settings.CUSTOMER_SESSION_SECONDS)
     audit.record(request, Action.LOGIN_SUCCESS, user=user)

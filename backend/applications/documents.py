@@ -188,6 +188,7 @@ def read_upload(application, uploaded, doc_type) -> UploadResult:
     )
     document.extracted = fields
     document.confidence = confidence
+    document.problems = [p.as_dict() for p in problems]
     document.status = Document.Status.NEEDS_REUPLOAD if needs_reupload(doc_type, problems) else Document.Status.EXTRACTED
-    document.save(update_fields=["extracted", "confidence", "status"])
+    document.save(update_fields=["extracted", "confidence", "problems", "status"])
     return UploadResult(document, problems=problems)

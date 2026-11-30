@@ -37,8 +37,8 @@ services:
       AI_SERVICE_URL: http://ai_service:8001
       DATABASE_URL: sqlite:////data/db.sqlite3
       UPLOAD_DIR: /data/uploads
-    # Step 3 adds: && python manage.py seed
-    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    # seed loads the plans, price list and groups; running it again changes nothing.
+    command: sh -c "python manage.py migrate && python manage.py seed && python manage.py runserver 0.0.0.0:8000"
     volumes:
       - ./backend:/app/backend
       - ./insurance_core:/app/insurance_core

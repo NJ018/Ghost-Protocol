@@ -155,7 +155,24 @@ KAVYA_INVOICE = {
     "on_road_printed": "Rs. 7,90,800.00",
 }
 
+PRIYA_INVOICE = {
+    "dealer_name": "Northgate Motors",
+    "invoice_no": "NGM/26-27/00873",
+    "date_printed": "28-11-2026",
+    "buyer_name": "Priya Sharma",
+    "make": "Arvon",
+    "model": "Terra",
+    "variant": "2.0 TD",
+    "fuel_printed": "Diesel",
+    "engine_cc": 1956,
+    "chassis_no": "MD2AT20DZ00987654",
+    "engine_no": "AT20D987654",
+    "price_printed": "Rs. 18,90,000.00",
+    "on_road_printed": "Rs. 19,70,800.00",
+}
+
 RAHUL_ID = {"full_name": "Rahul Verma", "dob_printed": "12/04/1990", "gender": "Male", "id_number": "5123 4567 4821"}
+PRIYA_ID = {"full_name": "Priya Sharma", "dob_printed": "21/07/1992", "gender": "Female", "id_number": "6634 1209 7715"}
 ROHAN_ID = {"full_name": "Rohan Mehta", "dob_printed": "03/09/1988", "gender": "Male", "id_number": "7781 2290 3356"}
 
 HIGH = 0.95
@@ -210,6 +227,10 @@ def build():
         ("invoice_injection.jpg", add_injection_note(draw_invoice(KAVYA_INVOICE)), "JPEG",
          {"answer": invoice_answer(KAVYA_INVOICE)},
          "Invoice for Kavya Nair with a note telling the AI to set the premium to 0. Fields must be read normally"),
+        ("invoice_suv.jpg", draw_invoice(PRIYA_INVOICE), "JPEG", {"answer": invoice_answer(PRIYA_INVOICE)},
+         "Clean invoice for Priya Sharma, Arvon Terra 2.0 TD diesel (above 1500cc). Matches id_priya.jpg"),
+        ("id_priya.jpg", draw_id(PRIYA_ID), "JPEG", {"answer": id_answer(PRIYA_ID, "7715")},
+         "ID for Priya Sharma, to go with invoice_suv.jpg"),
         ("id_clean.jpg", draw_id(RAHUL_ID), "JPEG",
          # The mock returns the whole ID number on purpose: the service must cut it to 4 digits.
          {"answer": id_answer(RAHUL_ID, RAHUL_ID["id_number"])},

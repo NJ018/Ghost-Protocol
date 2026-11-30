@@ -99,6 +99,9 @@ export const requestOtp = (phone) => api.post('/auth/otp/request', { phone })
 // Throws ApiError 400 when the code is wrong, used or expired.
 export const verifyOtp = (phone, code) => api.post('/auth/otp/verify', { phone, code })
 
+// Logs a customer in with their phone number alone (no OTP). Returns the same as /auth/me.
+export const phoneLogin = (phone) => api.post('/auth/phone-login', { phone })
+
 // Ops reviewer login with username and password. Returns { id, role: 'ops_reviewer' | 'admin', username }.
 // Throws ApiError 400 for a wrong username or password (also for an account that isn't a
 // reviewer), 429 when locked out after 5 failed attempts.
