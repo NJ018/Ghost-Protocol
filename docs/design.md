@@ -337,9 +337,15 @@ Ranking is plain code in `insurance_core/recommend.py`, so the same answers alwa
    - +1 if `parking` is `street` and the plan has return to invoice
    - If `lowest_price` is a priority, the three cheapest plans within budget get +3, +2 and +1
 4. Sort. Plans within budget come first, highest score first, cheaper plan first on a tie. The top 3 are returned.
-5. Just over budget. If a plan scores higher than the top in-budget plan and costs no more than 5% over `budget_max`, it is shown separately as "just over your budget" with the exact difference.
+5. Just over budget. If a plan scores higher than the top in-budget plan and costs no more than 5% over `budget_max`, it is shown separately as "just over your budget" with the exact difference. If more than one plan qualifies, the highest-scoring one is shown, cheaper first on a tie. It isn't repeated in the top 3.
 
-Each returned plan carries its reason codes (for example `MATCHED_PRIORITY:zero_dep`, `FLOOD_AREA_ENGINE_COVER`), so the UI and the assistant can say why it was picked.
+When fewer than 3 plans fit the budget, the rest of the top 3 are the cheapest plans over budget, cheapest first, each showing how much over budget it is.
+
+Budget below every plan: the customer sees the 3 cheapest plans that passed the filter, cheapest first, each with how far over budget it is, and a message that no plan fits their budget and what the cheapest one costs. There is no separate "just over your budget" card in this case, because every plan shown is already over budget. We chose this over showing nothing, because the customer can then decide to raise their budget, lower the coverage amount or accept a deductible. The result carries `no_plan_in_budget: true` and `cheapest_total` so the UI and the assistant can say so.
+
+No budget given (section 16): nothing is filtered on budget, and the result says the budget wasn't applied.
+
+Each returned plan carries its reason codes with the points each one added (for example `MATCHED_PRIORITY:zero_dep` 3, `FLOOD_AREA_ENGINE_COVER` 2), so the UI and the assistant can say why it was picked. Every plan also carries one budget code with no points: `WITHIN_BUDGET`, `OVER_BUDGET`, `JUST_OVER_BUDGET` or `NO_BUDGET_GIVEN`. Plans removed by the filter are listed with `CUSTOMER_WANTS_OWN_DAMAGE`, `CUSTOMER_WANTS_LEGAL_MINIMUM` or `DEDUCTIBLE_TOO_HIGH`.
 
 ### Worked example
 
