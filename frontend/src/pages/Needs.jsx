@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { savePreferences } from '../api'
+import { getApplication, savePreferences } from '../api'
 import { stepPath, useApplication } from '../appState'
 import { Alert, Button, Card, Choice, PageHeading, inputClass } from '../components/ui'
 import { DEDUCTIBLES, coverageFor, percentFor, rupees } from '../labels'
@@ -66,7 +66,8 @@ export default function Needs() {
   const { app, setApp } = useApplication()
   const navigate = useNavigate()
   const idv = app.idv
-  const [answers, setAnswers] = useState(() => startingAnswers(app.preferences, idv))
+  // The API keeps the answers under preferences.keys; the sample API stores them flat.
+  const [answers, setAnswers] = useState(() => startingAnswers(app.preferences?.keys ?? app.preferences, idv))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
 
@@ -99,7 +100,10 @@ export default function Needs() {
       ask: answers.ask.trim() || null,
     }
     try {
-      setApp(await savePreferences(app.id, keys))
+      await savePreferences(app.id, keys)
+      // The save answers with the keys only, not the application: load the application again,
+      // so the steps still see the car and ID (otherwise the step guard sends you back to step 2).
+      setApp(await getApplication(app.id))
       navigate(stepPath('plans'))
     } catch (err) {
       setError(err.message)
