@@ -16,7 +16,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from client import ModelOutputError, ModelTimeout
+from client import ModelOutputError, ModelTimeout, call_with_deadline
 from images import to_model_jpeg
 
 PROMPTS_DIR = Path(__file__).resolve().parent / "prompts"
@@ -199,13 +199,14 @@ def read_document(data: bytes, expected_type: str, model, timeout_seconds: float
         if remaining <= 0:
             raise ModelTimeout("No time left for the model call")
         try:
-            answer = model.read(
+            answer = call_with_deadline(
+                model.read,
+                remaining,
                 prompt=prompt,
                 schema=SCHEMAS[expected_type],
                 jpeg=jpeg,
                 original=data,
                 expected_type=expected_type,
-                timeout=remaining,
             )
             result = normalise(expected_type, answer)
             break

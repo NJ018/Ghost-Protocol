@@ -86,3 +86,26 @@ def extract(data: bytes, expected_type: str) -> dict:
     if not isinstance(body, dict) or not isinstance(body.get("fields"), dict):
         raise AIServiceError("AI service answer is missing fields", status=502)
     return body
+
+
+def assistant_message(payload: dict) -> dict:
+    """POST /assistant/message. Returns the AI service's reply (ai-service.md).
+
+    payload holds only the message, preference keys, car details, the last turns and the
+    application ID (for log lines). Raises AIServiceError for any failure.
+    """
+    try:
+        with _client(TIMEOUT_SECONDS) as client:
+            response = client.post("/assistant/message", json=payload)
+    except httpx.HTTPError as exc:
+        raise AIServiceError(f"AI service unreachable: {exc}") from exc
+    if response.status_code != 200:
+        raise AIServiceError(f"AI service answered {response.status_code}", status=response.status_code)
+    try:
+        body = response.json()
+    except ValueError as exc:
+        raise AIServiceError("AI service answered with something that isn't JSON", status=502) from exc
+    if (not isinstance(body, dict) or not isinstance(body.get("reply"), str)
+            or not isinstance(body.get("plans"), list) or not isinstance(body.get("keys_update"), dict)):
+        raise AIServiceError("AI service answer is missing reply, plans or keys_update", status=502)
+    return body

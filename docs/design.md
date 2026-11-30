@@ -461,6 +461,8 @@ The AI service keeps nothing between requests. Django stores the chat history an
 
 The guard runs twice. The AI service checks its own reply as above. Then Django re-prices every plan code in the reply with `insurance_core`, replaces the totals with its own numbers, and sends its own template reply if any amount differs. Django never shows a price it didn't calculate itself (ai-service.md, "Who does what").
 
+Template replies and the amount check live in `insurance_core/explain.py`, so both guards and both template replies work the same way. The guard counts an amount as anything written with ₹, Rs or INR, with Indian or Western commas, or with k or lakh. Bare numbers such as "1197cc" or "2026" aren't amounts. Zero is never allowed, and neither is calling a plan free.
+
 Policy questions: the policy terms are short (around 2,000 to 3,000 tokens for all plans and add-ons), so `lookup_policy_terms` passes the whole set to the model with section IDs. If the terms grow much larger we would switch to retrieval (RAG) over the sections.
 
 Example exchange:

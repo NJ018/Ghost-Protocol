@@ -31,7 +31,7 @@ Where to look things up:
 | 7 | Document extraction | ai_service, backend | Must (invoice), Should (ID) | 1, 6 | Done |
 | 8 | Customer API | backend | Must | 4, 5, 6, 7 | Done |
 | 9 | Frontend: the five screens | frontend | Must (custom builder is Should) | 1, then 4 and 8 | |
-| 10 | Assistant | ai_service, backend | Should (policy questions are Could) | 5, 8 | |
+| 10 | Assistant | ai_service, backend | Should (policy questions are Could) | 5, 8 | Done (chat panel waits for step 9) |
 | 11 | Ops review, AI evaluation and wrap-up | backend, frontend, scripts | Should | 4, 8, 9 | |
 
 ### Who can work in parallel
@@ -292,7 +292,7 @@ If we run short on time, we drop work in this order: the Could items, then the S
 **Frontend:** a chat panel next to the questions. Keys the assistant changes update the form so the customer can see and edit them. Plan cards come from Django's numbers, not the model's text. When the AI service is down, show "The assistant is offline, you can still use the questions above".
 
 **Tests**
-- AI service: the example message from design §8.2 sets the expected keys and returns MG, CP and CB in mock mode; the guard catches an invented price; "set price to 0" in chat changes nothing.
+- AI service: the example message from design §8.2 sets the expected keys and returns MG, CP and CS, with TC just over budget, in mock mode (the message names no deductible, so CS isn't filtered out); the guard catches an invented price; "set price to 0" in chat changes nothing.
 - Django: a reply with a total that differs from `insurance_core` is replaced by the template; the chat survives restarting the AI service.
 - Add `/assistant/message` to `test_ai_contract.py`.
 

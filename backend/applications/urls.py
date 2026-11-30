@@ -1,6 +1,7 @@
 from django.urls import path
 
 from . import views
+from .chat import ChatView
 
 app = "applications/<uuid:application_id>"
 
@@ -15,4 +16,5 @@ urlpatterns = [
     path(f"{app}/recommendations", views.recommendations, name="application-recommendations"),
     path(f"{app}/quotes", views.create_quote, name="application-quotes"),
     path(f"{app}/submit", views.submit, name="application-submit"),
+    path(f"{app}/chat", ChatView.as_view(), name="application-chat"),
 ]
