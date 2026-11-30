@@ -1,5 +1,7 @@
 # FirstCover
 
+[![CI](https://github.com/NJ018/Ghost-Protocol/actions/workflows/ci.yml/badge.svg)](https://github.com/NJ018/Ghost-Protocol/actions/workflows/ci.yml)
+
 A web app that takes a customer through buying their first motor insurance policy for a new car. The customer uploads the dealer invoice and an ID, AI reads them and fills in the form, the premium is calculated from the car's ex-showroom price, and an assistant recommends plans based on what the customer says they need.
 
 Built for the Customer Onboarding hackathon challenge. The insurer, customers, documents, car models and most rates are fictional.
@@ -99,13 +101,34 @@ docs/
   diagrams/
 samples/                synthetic invoices and ID cards for the demo
 scripts/eval_ai.py      runs the AI evaluation against the real model
+scripts/make_env.sh     writes .env from .env.example with random secrets
 steps.md                the build plan, step by step
+docker-compose.yml      runs all three services (each part has its own Dockerfile)
+.github/workflows/ci.yml  tests, lint, build and a Docker check on every push and pull request
 .env.example
 ```
 
+## Running with Docker
+
+You need Docker with Compose v2.
+
+```bash
+git clone <repo-url>
+cd <repo-folder>
+sh scripts/make_env.sh      # writes .env with both secrets filled in
+docker compose up --build
+```
+
+Open http://localhost:5173. Only that port is published: Vite forwards `/api` and `/admin` to the `backend` container, and the AI service is reachable only from the other containers. Code changes in `backend/`, `ai_service/`, `insurance_core/` and `frontend/` reload without a rebuild.
+
+- Customers: the OTP code is printed in the backend log: `docker compose logs -f backend`
+- Ops superuser: `docker compose exec backend python manage.py createsuperuser`
+- The database and uploads live on the `backend_data` volume, so they survive a rebuild. `docker compose down -v` deletes them.
+- After changing `requirements.txt` or `package.json`, run `docker compose up --build -V` so the containers get the new packages.
+
 ## Running it locally
 
-You need Python 3.11+ and Node 20+. We use Python 3.13.
+Without Docker, run each part in its own terminal. You need Python 3.11+ and Node 20+. We use Python 3.13.
 
 ```bash
 git clone <repo-url>

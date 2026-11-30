@@ -1,0 +1,12 @@
+# Vite dev server. Build from the repository root: docker build -f frontend/Dockerfile .
+FROM node:22-slim
+
+WORKDIR /app
+
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+
+COPY frontend ./
+
+EXPOSE 5173
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
