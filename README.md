@@ -12,11 +12,21 @@ Built for the Customer Onboarding hackathon challenge. The insurer, customers, d
              Rahul(Backend and deployement),
              Ravi Kumar(Backend)>`
 
+             
+
 ## The problem
 
 Buying a first policy for a new car is slower and more confusing than it needs to be. Customers retype details that are already on their invoice, wait for someone to check their documents, get a premium with no breakdown, and have to pick between plans whose add-ons they don't understand.
 
-Version 1 solves only this first-time onboarding problem. Two other problems are parked for later:
+Version 1 solves only this first-time onboarding problem. It uses AI for three parts of it:
+
+- **Document verification.** The customer uploads the dealer invoice and an ID proof instead of typing everything in. A vision model reads both and fills in the vehicle and name fields, with a confidence for each one. Rule checks then compare the two documents and the typed chassis number, so a wrong file, a blurry scan or a name mismatch is caught straight away, not days later by a person. Only applications with a problem the customer can't fix go to an ops reviewer.
+- **Recommending prebuilt policies.** The customer answers a few questions or just describes what they need ("I drive in Mumbai and worry about floods, budget around 30,000"). The assistant turns that into the answers the recommender needs, asks for anything missing, and shows the top 3 plans from our catalogue with a full price breakdown and a plain-language reason for each.
+- **Creating a custom policy.** If no prebuilt plan fits, the customer builds their own: cover amount, add-ons and deductible. The assistant explains what each add-on covers, using only our policy terms, and suggests which ones match what the customer told it. The premium updates as they choose.
+
+In all three, AI helps the customer understand and fill things in. It never sets the price, ranks the plans or approves the application. That is done by plain code and an ops reviewer.
+
+Two other problems are parked for later:
 
 - Renewing a lapsed policy or switching insurer, which needs a vehicle inspection. Parked because reliable photo checks need more time than we have.
 - Telling customers where their application stands, over WhatsApp or SMS. Parked because it builds on the statuses v1 creates.
