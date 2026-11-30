@@ -29,7 +29,7 @@ Where to look things up:
 | 5 | Pricing and plan ranking | insurance_core | Must | 1 | Done |
 | 6 | Validation rules and application status | backend | Must | 3 | Done |
 | 7 | Document extraction | ai_service, backend | Must (invoice), Should (ID) | 1, 6 | Done |
-| 8 | Customer API | backend | Must | 4, 5, 6, 7 | |
+| 8 | Customer API | backend | Must | 4, 5, 6, 7 | Done |
 | 9 | Frontend: the five screens | frontend | Must (custom builder is Should) | 1, then 4 and 8 | |
 | 10 | Assistant | ai_service, backend | Should (policy questions are Could) | 5, 8 | |
 | 11 | Ops review, AI evaluation and wrap-up | backend, frontend, scripts | Should | 4, 8, 9 | |
