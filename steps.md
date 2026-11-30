@@ -24,8 +24,8 @@ Where to look things up:
 |---|---|---|---|---|---|
 | 1 | Project setup | all four parts | Must | none | Done |
 | 2 | Docker and CI pipeline | all four parts, repo root | Must (CI), Should (Docker) | 1 | |
-| 3 | Database models and seed data | backend, insurance_core | Must | 1 | |
-| 4 | Login, sessions and permissions | backend | Must (customer OTP), Should (ops login, lockout, audit log) | 3 | |
+| 3 | Database models and seed data | backend, insurance_core | Must | 1 | Done |
+| 4 | Login, sessions and permissions | backend | Must (customer OTP), Should (ops login, lockout, audit log) | 3 | Done |
 | 5 | Pricing and plan ranking | insurance_core | Must | 1 | |
 | 6 | Validation rules and application status | backend | Must | 3 | |
 | 7 | Document extraction | ai_service, backend | Must (invoice), Should (ID) | 1, 6 | |
@@ -145,7 +145,7 @@ If we run short on time, we drop work in this order: the Could items, then the S
 - Customer OTP (Must):
   - `POST /api/auth/otp/request`: a 6-digit code, only its hash stored, 5-minute expiry, printed in the log when `OTP_DEMO_MODE=1`. Limit 3 per phone per 15 minutes (429).
   - `POST /api/auth/otp/verify`: the `OTPBackend` from auth.md. 5 wrong codes cancel the OTP, and a used code can't be used again. Creates the user in the `customer` group on first login. Session expiry 30 minutes.
-  - Both views use `AllowAny` and are wrapped with `csrf_protect`.
+  - Both views are open to anyone but check CSRF with the `CsrfProtected` permission class (auth.md, "CSRF").
 - `POST /api/auth/logout` and `GET /api/auth/me` (Must).
 - Permission classes `IsCustomer` and `IsOpsReviewer` in `accounts/permissions.py` (Must).
 - Ops login (Should): `POST /api/auth/login` with username and password, 60-minute session expiry. Add `django-axes` (already in requirements.txt) for the 5-attempt lockout, and check that its authentication backend doesn't interfere with `OTPBackend`.

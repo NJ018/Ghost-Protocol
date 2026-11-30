@@ -1,7 +1,12 @@
 """Login and audit tables (docs/design.md section 3, docs/auth.md)."""
 
+import hashlib
+import hmac
+
 from django.conf import settings
 from django.db import models
+from django.db.models import F
+from django.utils import timezone
 
 
 class PhoneOTP(models.Model):
@@ -21,6 +26,36 @@ class PhoneOTP(models.Model):
 
     def __str__(self):
         return f"OTP for {self.phone} at {self.created_at:%Y-%m-%d %H:%M}"
+
+    @staticmethod
+    def hash_code(phone, code):
+        """Keyed hash of the code. A plain hash of 6 digits could be reversed by trying all million."""
+        message = f"{phone}:{code}".encode()
+        return hmac.new(settings.SECRET_KEY.encode(), message, hashlib.sha256).hexdigest()
+
+    @property
+    def cancelled(self):
+        return self.attempts >= settings.OTP_MAX_ATTEMPTS
+
+    def is_usable(self):
+        return not self.used and not self.cancelled and timezone.now() < self.expires_at
+
+    def verify(self, code):
+        """True if the code is right and the OTP can still be used. A wrong code counts as an attempt."""
+        if not self.is_usable():
+            return False
+        if hmac.compare_digest(self.code_hash, self.hash_code(self.phone, str(code))):
+            return True
+        # Counted in the database, so two requests at once can't both get a free attempt.
+        PhoneOTP.objects.filter(pk=self.pk).update(attempts=F("attempts") + 1)
+        self.refresh_from_db(fields=["attempts"])
+        return False
+
+    def mark_used(self):
+        """Use the code up. False if another request used it first."""
+        claimed = PhoneOTP.objects.filter(pk=self.pk, used=False).update(used=True)
+        self.used = True
+        return claimed == 1
 
 
 class Customer(models.Model):

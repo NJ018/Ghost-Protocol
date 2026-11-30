@@ -79,6 +79,8 @@ For the final demo or a deployment, the built React app and Django sit behind on
 3. `POST /api/auth/otp/verify` with the phone and code.
 4. A custom authentication backend checks the code. If it's right, the view calls Django's `login()`, which creates a new session and sets the `sessionid` cookie.
 
+The verify view calls `OTPBackend().authenticate(...)` directly rather than going through Django's `authenticate()`. django-axes (below) records every failed `authenticate()` call, and a failed OTP check has no username, so wrong codes would count against the whole IP address and could lock out every login from it. The OTP already has its own limit of 5 attempts.
+
 Limits:
 - 3 OTP requests per phone number per 15 minutes.
 - 5 wrong codes and that OTP is cancelled. The customer has to request a new one.
@@ -89,16 +91,12 @@ Limits:
 class OTPBackend:
     def authenticate(self, request, phone=None, code=None):
         otp = PhoneOTP.objects.filter(phone=phone, used=False).order_by("-created_at").first()
-        if otp is None or not otp.check(code):   # check() handles expiry and the attempt counter
+        # verify() handles expiry and the attempt counter; mark_used() fails if
+        # another request used the code first.
+        if otp is None or not otp.verify(code) or not otp.mark_used():
             return None
-        otp.used = True
-        otp.save(update_fields=["used"])
-        user, created = User.objects.get_or_create(username=f"cust_{phone}")
-        if created:
-            user.set_unusable_password()
-            user.save()
-            user.groups.add(Group.objects.get(name="customer"))
-        return user
+        user = customer_user(phone)   # creates the user, the customer group membership and the Customer row
+        return user if user.is_active else None
 
     def get_user(self, user_id):
         return User.objects.filter(pk=user_id).first()
@@ -107,6 +105,7 @@ class OTPBackend:
 ```python
 # settings.py
 AUTHENTICATION_BACKENDS = [
+    "axes.backends.AxesStandaloneBackend",          # refuses locked-out password logins
     "accounts.backends.OTPBackend",
     "django.contrib.auth.backends.ModelBackend",   # ops reviewers and admin
 ]
@@ -116,7 +115,7 @@ AUTHENTICATION_BACKENDS = [
 
 `POST /api/auth/login` with username and password. The view calls `authenticate()` and then `login()`. Accounts are created by an admin. Passwords go through Django's standard password validators and are stored with Django's default hasher (PBKDF2).
 
-Django has no built-in lockout, so we add `django-axes`: 5 failed logins in 15 minutes locks that username from that IP for 15 minutes.
+Django has no built-in lockout, so we add `django-axes`: 5 failed logins in 15 minutes locks that username from that IP for 15 minutes. A locked-out login gets `429 {"detail": "Too many failed logins. Try again in 15 minutes."}`. The same lockout covers the Django admin login. Only accounts in `ops_reviewer` and superusers can log in here; anyone else gets the same "wrong username or password" answer.
 
 ### Sessions
 
@@ -139,7 +138,7 @@ Every `POST`, `PUT`, `PATCH` and `DELETE` must carry the CSRF token in an `X-CSR
 - `GET /api/auth/csrf` is decorated with `ensure_csrf_cookie`, so the `csrftoken` cookie is set before the app sends anything.
 - The `csrftoken` cookie is readable by JavaScript (`CSRF_COOKIE_HTTPONLY = False`, the default). That's expected: the token is only useful together with the session cookie, which JavaScript can't read.
 - Django changes the CSRF token at login, so the app reads the cookie again after logging in rather than caching the old value.
-- DRF's `SessionAuthentication` only enforces CSRF for users who are already logged in. The login, OTP request and OTP verify views are not logged in yet, so we wrap them with Django's `csrf_protect` to cover them too.
+- DRF's `SessionAuthentication` only enforces CSRF for users who are already logged in. The login, OTP request and OTP verify views are not logged in yet, so they use the `CsrfProtected` permission class (`accounts/permissions.py`), which runs DRF's own CSRF check. Django's `csrf_protect` decorator doesn't work on DRF function views (they are marked CSRF-exempt), and this way the error is the same JSON `"CSRF Failed: ..."` 403 as everywhere else.
 - `CSRF_TRUSTED_ORIGINS = [FRONTEND_ORIGIN]`, so requests passed through the Vite proxy are accepted.
 
 The frontend wrapper that every API call goes through (shortened from `frontend/src/api.js`):
@@ -320,7 +319,7 @@ An `audit_events` table records: login success and failure, OTP requests, logout
 |---|---|
 | No session on a protected endpoint | 403 |
 | Logged in, POST without `X-CSRFToken` | 403, CSRF failed |
-| OTP verify without a CSRF token | 403 (login views are `csrf_protect`ed) |
+| OTP verify without a CSRF token | 403 (login views use `CsrfProtected`) |
 | Session ID before login vs after login | Different (no session fixation) |
 | Request after logout using the old `sessionid` cookie | 403 |
 | No requests for 31 minutes as a customer | Next request 403 |
@@ -331,7 +330,7 @@ An `audit_events` table records: login success and failure, OTP requests, logout
 | Ops reviewer opens an application not in review | 404 |
 | Wrong OTP 5 times | OTP cancelled, the right code no longer works |
 | 4th OTP request within 15 minutes | 429 |
-| 6th wrong ops password within 15 minutes | Locked out by `django-axes` |
+| 6th wrong ops password within 15 minutes | Locked out by `django-axes` (429) |
 | Call the AI service without `X-Service-Token`, or with the wrong one | 401 |
 | Customer downloads another customer's document file | 404 |
 

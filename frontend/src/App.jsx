@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router'
-import { ensureCsrfCookie, getHealth } from './api'
+import { BrowserRouter, Link, Route, Routes, useNavigate } from 'react-router'
+import { ensureCsrfCookie, getHealth, getMe, logout } from './api'
+import Login from './pages/Login'
 
 function HealthBadge() {
   const [health, setHealth] = useState(null)
@@ -38,11 +39,46 @@ function Page({ title, children }) {
   )
 }
 
+function SessionBar() {
+  const navigate = useNavigate()
+  const [me, setMe] = useState(undefined) // undefined while loading, null when logged out
+
+  useEffect(() => {
+    getMe()
+      .then(setMe)
+      .catch(() => setMe(null))
+  }, [])
+
+  async function handleLogout() {
+    await logout().catch(() => {})
+    setMe(null)
+    navigate('/login')
+  }
+
+  if (me === undefined) return null
+  if (me === null) {
+    return (
+      <Link to="/login" className="font-medium text-sky-700 hover:underline">
+        Log in
+      </Link>
+    )
+  }
+  return (
+    <p className="text-sm text-slate-700">
+      Logged in as {me.phone ?? me.username}.{' '}
+      <button onClick={handleLogout} className="font-medium text-sky-700 hover:underline">
+        Log out
+      </button>
+    </p>
+  )
+}
+
 function Home() {
   return (
     <Page title="FirstCover">
-      <p>Motor insurance for your new car. The screens are built in step 8.</p>
-      <div className="mt-6">
+      <p>Motor insurance for your new car. The screens are built in step 9.</p>
+      <div className="mt-6 space-y-4">
+        <SessionBar />
         <HealthBadge />
       </div>
     </Page>
@@ -59,8 +95,8 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/login" element={<Page title="Log in">Login is built in step 3.</Page>} />
-        <Route path="/ops" element={<Page title="Ops review">The review queue is built in step 10.</Page>} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/ops" element={<Page title="Ops review">The review queue is built in step 11.</Page>} />
       </Routes>
     </BrowserRouter>
   )

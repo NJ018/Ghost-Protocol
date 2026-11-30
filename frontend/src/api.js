@@ -27,10 +27,22 @@ async function isLoggedOut() {
   return me.status === 403
 }
 
+// DRF sends { detail: "..." }, or for invalid fields { field: ["message", ...] }.
+function errorMessage(data, status) {
+  if (typeof data?.detail === 'string') return data.detail
+  const firstField = data && typeof data === 'object' ? Object.values(data)[0] : null
+  if (Array.isArray(firstField) && typeof firstField[0] === 'string') return firstField[0]
+  return `Request failed (${status})`
+}
+
 async function request(path, init = {}) {
   const method = (init.method ?? 'GET').toUpperCase()
   const headers = new Headers(init.headers)
-  if (method !== 'GET') headers.set('X-CSRFToken', csrfToken())
+  if (method !== 'GET') {
+    // The app fetches the cookie on load, but a fast first POST could beat it.
+    if (!csrfToken()) await fetch('/api/auth/csrf', { credentials: 'same-origin' })
+    headers.set('X-CSRFToken', csrfToken())
+  }
   // For FormData uploads, leave Content-Type to the browser (it adds the boundary).
   if (init.body && !(init.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json')
@@ -48,9 +60,7 @@ async function request(path, init = {}) {
     ) {
       window.location.assign('/login')
     }
-    const detail = data?.detail
-    const message = typeof detail === 'string' ? detail : `Request failed (${response.status})`
-    throw new ApiError(response.status, message)
+    throw new ApiError(response.status, errorMessage(data, response.status))
   }
   return data
 }
@@ -70,3 +80,23 @@ export const ensureCsrfCookie = () => api.get('/auth/csrf')
 
 // Returns { status: 'ok', ai_service: { ok: boolean, mode: 'live' | 'mock' | null } }
 export const getHealth = () => api.get('/health')
+
+// --- Login (docs/auth.md, "Authentication") ---
+// Django sends a new csrftoken cookie at login. csrfToken() reads the cookie on
+// every call, so the next POST after login already uses the new token.
+
+// Sends a login code (simulated: printed in the Django log).
+// Returns { detail, expires_in } with expires_in in seconds.
+// Throws ApiError 400 for an invalid number, 429 after 3 requests in 15 minutes.
+export const requestOtp = (phone) => api.post('/auth/otp/request', { phone })
+
+// Logs the customer in. Returns { id, role: 'customer', phone }.
+// Throws ApiError 400 when the code is wrong, used or expired.
+export const verifyOtp = (phone, code) => api.post('/auth/otp/verify', { phone, code })
+
+// Ends the session. Returns { detail }.
+export const logout = () => api.post('/auth/logout')
+
+// Who is logged in: { id, role: 'customer' | 'ops_reviewer' | 'admin' | null, phone? , username? }.
+// Throws ApiError 403 when nobody is.
+export const getMe = () => api.get('/auth/me')

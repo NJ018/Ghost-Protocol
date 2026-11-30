@@ -5,6 +5,7 @@ Auth settings follow docs/auth.md.
 """
 
 import os
+from datetime import timedelta
 from pathlib import Path
 
 import dj_database_url
@@ -45,6 +46,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
+    "axes",
     "accounts",
     "applications",
     "ops",
@@ -58,6 +60,8 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    # Last, so it can turn a lockout into a 429 (docs/auth.md, "Ops reviewers")
+    "axes.middleware.AxesMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -89,6 +93,26 @@ if DATABASES["default"]["ENGINE"].endswith("sqlite3"):
         DATABASES["default"]["NAME"] = str(BASE_DIR / name)
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+
+# Authentication (docs/auth.md, "Authentication")
+# AxesStandaloneBackend comes first so it can refuse locked-out password logins.
+# OTP verify calls OTPBackend directly rather than through authenticate(), so a
+# wrong OTP never counts as an axes failure: the OTP has its own attempt limit.
+
+AUTHENTICATION_BACKENDS = [
+    "axes.backends.AxesStandaloneBackend",
+    "accounts.backends.OTPBackend",
+    "django.contrib.auth.backends.ModelBackend",  # ops reviewers and admin
+]
+
+# django-axes: 5 failed password logins in 15 minutes locks that username from
+# that IP for 15 minutes.
+AXES_FAILURE_LIMIT = 5
+AXES_COOLOFF_TIME = timedelta(minutes=15)
+AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
+AXES_RESET_ON_SUCCESS = True
+AXES_LOCKOUT_CALLABLE = "accounts.views.lockout_response"
 
 
 # Passwords (ops reviewers and admin). Customers log in with OTP and have no password.
@@ -160,6 +184,22 @@ if not UPLOAD_DIR.is_absolute():
     UPLOAD_DIR = BASE_DIR / UPLOAD_DIR
 
 OTP_DEMO_MODE = env("OTP_DEMO_MODE", "1") == "1"
+OTP_TTL_SECONDS = 5 * 60
+OTP_MAX_ATTEMPTS = 5
+OTP_REQUEST_LIMIT = 3  # per phone number ...
+OTP_REQUEST_WINDOW_SECONDS = 15 * 60  # ... in this many seconds
 
 AI_SERVICE_URL = env("AI_SERVICE_URL", "http://127.0.0.1:8001")
 AI_SERVICE_TOKEN = env("AI_SERVICE_TOKEN")
+
+
+# Logging: show our own INFO lines (the demo OTP code) in the runserver console.
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "loggers": {
+        "accounts": {"handlers": ["console"], "level": "INFO"},
+    },
+}
