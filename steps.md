@@ -27,7 +27,7 @@ Where to look things up:
 | 3 | Database models and seed data | backend, insurance_core | Must | 1 | Done |
 | 4 | Login, sessions and permissions | backend | Must (customer OTP), Should (ops login, lockout, audit log) | 3 | Done |
 | 5 | Pricing and plan ranking | insurance_core | Must | 1 | Done |
-| 6 | Validation rules and application status | backend | Must | 3 | |
+| 6 | Validation rules and application status | backend | Must | 3 | Done |
 | 7 | Document extraction | ai_service, backend | Must (invoice), Should (ID) | 1, 6 | |
 | 8 | Customer API | backend | Must | 4, 5, 6, 7 | |
 | 9 | Frontend: the five screens | frontend | Must (custom builder is Should) | 1, then 4 and 8 | |
@@ -190,7 +190,7 @@ If we run short on time, we drop work in this order: the Could items, then the S
 **Goal:** the document checks from design §5 as plain functions in Django, plus the status machine.
 
 **Tasks**
-- `applications/rules.py`, with one function per reason code: `WRONG_DOC_TYPE`, `UNREADABLE_FIELD` (confidence below 0.8 or a required field missing), `CHASSIS_FORMAT` (17 characters, no I, O or Q), `CHASSIS_MISMATCH`, `NAME_MISMATCH` (similarity below 0.90, using rapidfuzz), `UNKNOWN_MODEL`, `PRICE_MISMATCH` (more than 5% from the price list), `CC_MISMATCH`, `NOT_NEW` (invoice older than 30 days).
+- `applications/rules.py`, with one function per reason code: `WRONG_DOC_TYPE`, `UNREADABLE_FIELD` (confidence below 0.8 or a required field missing), `CHASSIS_FORMAT` (17 characters, no I, O or Q), `CHASSIS_MISMATCH`, `NAME_MISMATCH` (similarity below 0.90, using rapidfuzz), `UNKNOWN_MODEL`, `PRICE_MISMATCH` (more than 5% from the price list), `CC_MISMATCH`, `NOT_NEW` (invoice older than 30 days), `FUTURE_INVOICE_DATE` (invoice dated after today, sent to ops).
 - Mark each code as customer-fixable or ops-review, as in the design §5 table.
 - Status transitions, with a single function that refuses moves the diagram in design §5 doesn't allow.
 

@@ -226,6 +226,15 @@ Reason codes stored in `applications.flags`:
 | `PRICE_MISMATCH` | Invoice ex-showroom price is more than 5% away from the price list (A12) | No, ops review |
 | `CC_MISMATCH` | Engine cc on the invoice differs from the price list | No, ops review |
 | `NOT_NEW` | Invoice is older than 30 days (A13) | No, out of v1 scope, ops review |
+| `FUTURE_INVOICE_DATE` | Invoice is dated after today (in India time) | No, ops review |
+
+How the checks compare values (`backend/applications/rules.py`):
+
+- Names: case, accents, punctuation and titles such as Mr or Smt are ignored, and so is word order ("Verma Rahul" matches "Rahul Verma"). A missing or extra word lowers the score, so "Rahul Kumar Verma" against "Rahul Verma" (0.79) goes to an ops reviewer rather than passing. A single wrong letter ("Varma", 0.91) passes.
+- Chassis numbers: spaces and dashes are removed and letters uppercased before checking.
+- Price list: make, model and variant are matched ignoring case and extra spaces. Fuel must match too when the invoice gives one.
+- Dates: "today" is the date in India (`TIME_ZONE`), not the server's, which is UTC in Docker.
+- Thresholds are inclusive: confidence 0.8, a price exactly 5% away and an invoice exactly 30 days old all pass.
 
 ## 6. Pricing
 
