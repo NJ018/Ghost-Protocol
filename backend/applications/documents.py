@@ -128,6 +128,18 @@ def clean_result(doc_type, result):
 # --- The whole upload ---------------------------------------------------------------------
 
 
+def needs_reupload(doc_type, problems):
+    """Only a new file can fix a wrong document. Unreadable invoice fields can also be typed
+    in on the confirm form (design section 5), so that invoice still counts as read. An ID
+    has no such form: its name is what the invoice is compared with."""
+    if not problems:
+        return False
+    if doc_type == Document.DocType.INVOICE:
+        return any(p.code != rules.UNREADABLE_FIELD for p in problems)
+    return True
+
+
+
 def read_upload(application, uploaded, doc_type) -> UploadResult:
     """Check, save and read one upload. Raises UploadRejected for a bad file; never raises
     because of the AI service."""
@@ -176,6 +188,6 @@ def read_upload(application, uploaded, doc_type) -> UploadResult:
     )
     document.extracted = fields
     document.confidence = confidence
-    document.status = Document.Status.NEEDS_REUPLOAD if problems else Document.Status.EXTRACTED
+    document.status = Document.Status.NEEDS_REUPLOAD if needs_reupload(doc_type, problems) else Document.Status.EXTRACTED
     document.save(update_fields=["extracted", "confidence", "status"])
     return UploadResult(document, problems=problems)

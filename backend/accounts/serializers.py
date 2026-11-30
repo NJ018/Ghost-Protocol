@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from config.serializers import StrictSerializer
+
 from .otp import normalize_phone
 
 
@@ -14,15 +16,15 @@ class PhoneField(serializers.CharField):
         return phone
 
 
-class OTPRequestSerializer(serializers.Serializer):
+class OTPRequestSerializer(StrictSerializer):
     phone = PhoneField()
 
 
-class OTPVerifySerializer(serializers.Serializer):
+class OTPVerifySerializer(StrictSerializer):
     phone = PhoneField()
     code = serializers.RegexField(r"^\d{6}$", error_messages={"invalid": "The code is 6 digits."})
 
 
-class LoginSerializer(serializers.Serializer):
+class LoginSerializer(StrictSerializer):
     username = serializers.CharField(max_length=150)
     password = serializers.CharField(max_length=128, trim_whitespace=False)

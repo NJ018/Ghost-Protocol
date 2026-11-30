@@ -109,6 +109,12 @@ def test_phone_is_normalised(client):
     assert User.objects.filter(username=f"cust_{PHONE}").exists()
 
 
+def test_unknown_fields_are_refused(client):
+    response = post(client, "/api/auth/otp/request", {"phone": PHONE, "role": "ops_reviewer"})
+    assert response.status_code == 400
+    assert response.json() == {"role": ["Unknown field."]}
+
+
 def test_invalid_phone_is_refused(client):
     assert post(client, "/api/auth/otp/request", {"phone": "12345"}).status_code == 400
 
