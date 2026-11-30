@@ -9,7 +9,7 @@ from rest_framework import serializers
 
 from config.serializers import StrictSerializer
 
-from .models import Plan, Quote
+from .models import Document, Plan, Quote
 
 CUSTOM = Quote.CUSTOM
 DEDUCTIBLES = sorted(int(d) for d in pricing.load_rates()["deductible_discount"])
@@ -126,7 +126,9 @@ def document_data(document):
         "doc_type": document.doc_type,
         "status": document.status,
         "extracted": document.extracted,
+        "fields": document.extracted,  # the name the frontend reads
         "confidence": document.confidence,
+        "problems": document.problems,
         "created_at": document.created_at,
     }
 
@@ -141,6 +143,11 @@ def quote_data(quote):
         "breakdown": quote.breakdown,
         "created_at": quote.created_at,
     }
+
+
+def _latest_document(application, doc_type):
+    document = application.documents.filter(doc_type=doc_type).order_by("-created_at", "-pk").first()
+    return document_data(document) if document else None
 
 
 def application_data(application):
@@ -159,6 +166,9 @@ def application_data(application):
             "city": customer.city, "zone": customer.zone,
         },
         "documents": [document_data(d) for d in application.documents.order_by("-created_at", "-pk")],
+        # The latest upload of each kind: what screens 2 and 3 show.
+        "invoice": _latest_document(application, Document.DocType.INVOICE),
+        "id_proof": _latest_document(application, Document.DocType.ID_PROOF),
         "vehicle": None if vehicle is None else {
             "buyer_name": vehicle.buyer_name, "make": vehicle.make, "model": vehicle.model,
             "variant": vehicle.variant, "fuel": vehicle.fuel, "engine_cc": vehicle.engine_cc,
