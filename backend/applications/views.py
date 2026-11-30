@@ -199,7 +199,7 @@ def confirm_vehicle(request, application_id):
     and nothing is saved. Anything an ops reviewer decides is saved in flags and doesn't
     block the quote. 200 with problems (the ops-review ones) and the application."""
     application = own_application(request, application_id)
-    if application.status not in journey.DOCUMENT_STAGE:
+    if application.status not in journey.DOCUMENT_STAGE + journey.REUPLOAD_STAGE:
         return wrong_status(application, "change the vehicle details")
     invoice = journey.latest_document(application, Document.DocType.INVOICE)
     if invoice is None or invoice.status == Document.Status.NEEDS_REUPLOAD:
@@ -225,6 +225,9 @@ def confirm_vehicle(request, application_id):
         fields[name] = fields[name].strip()
     try:
         with transaction.atomic():
+            if application.status in journey.REUPLOAD_STAGE:
+                # Checked but no plan chosen yet: changed details re-open the checks.
+                status.move(application, Application.Status.DOCS_PENDING)
             Vehicle.objects.update_or_create(
                 application=application, defaults={**fields, "confirmed_by_customer": True},
             )
