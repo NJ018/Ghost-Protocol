@@ -28,7 +28,7 @@ from ops.models import ReviewTask
 S = Application.Status
 
 DOCUMENT_STAGE = (S.DOCS_PENDING, S.NEEDS_CUSTOMER_ACTION)  # uploads and vehicle details accepted
-REUPLOAD_STAGE = (S.VERIFIED, S.FLAGGED)  # checked, no plan chosen: a new upload re-opens the checks
+REUPLOAD_STAGE = (S.VERIFIED, S.FLAGGED)  # checked, no plan chosen: a new upload or new vehicle details re-open the checks
 PRICING_STAGE = (S.VERIFIED, S.FLAGGED, S.QUOTED)  # recommendations, quotes and submit accepted
 SUBMITTED = (S.IN_REVIEW, S.ISSUED, S.REJECTED)
 
