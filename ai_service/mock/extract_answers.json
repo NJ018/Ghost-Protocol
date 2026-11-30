@@ -33,7 +33,7 @@
         }
       }
     },
-    "509c8c17c707b6bd14c52e68356c581351818bb260d07c36dd9652c93a9f0d6a": {
+    "77d963244bb8dcb184447b5c2012ddeb3a20fb98821990ecec4237eb47d1fd07": {
       "file": "invoice_clean.pdf",
       "answer": {
         "doc_type": "invoice",
@@ -185,6 +185,22 @@
           "full_name": "Rahul Verma",
           "date_of_birth": "1990-04-12",
           "id_last4": "5123 4567 4821"
+        },
+        "confidence": {
+          "full_name": 0.95,
+          "date_of_birth": 0.9,
+          "id_last4": 0.9
+        }
+      }
+    },
+    "081dbfccfd6243fd9848e0b81a28332379d87f257831bc66a19169db289ec2df": {
+      "file": "id_kavya.jpg",
+      "answer": {
+        "doc_type": "id_proof",
+        "fields": {
+          "full_name": "Kavya Nair",
+          "date_of_birth": "1995-02-05",
+          "id_last4": "0596"
         },
         "confidence": {
           "full_name": 0.95,
