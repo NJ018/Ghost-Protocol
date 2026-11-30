@@ -44,7 +44,7 @@ export default function CustomBuilder({ app, selectedQuote, onChoose }) {
     let cancelled = false
     const timer = setTimeout(async () => {
       try {
-        const result = await createQuote(app.id, { config: JSON.parse(configKey) })
+        const result = await createQuote(app.id, { plan_code: 'CUSTOM', ...JSON.parse(configKey) })
         if (!cancelled) setPriced({ key: configKey, quote: result, error: null })
       } catch (err) {
         if (!cancelled) setPriced({ key: configKey, quote: null, error: err.message })

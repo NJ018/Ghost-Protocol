@@ -228,6 +228,18 @@ def test_every_price_shown_is_saved(api):
     assert saved.last().total == 41406 and saved.last().idv == 800000
 
 
+def test_the_custom_builder_body_is_accepted(api):
+    """The exact shape CustomBuilder.jsx sends, including its defaults."""
+    api.through_documents()
+    for body in (
+        {"plan_code": "CUSTOM", "cover_level": "my_car_too", "coverage_amount": 800000, "addons": [], "deductible": 0},
+        {"plan_code": "CUSTOM", "cover_level": "legal_minimum", "coverage_amount": None, "addons": [], "deductible": 0},
+    ):
+        response = api.quote(**body)
+        assert response.status_code == 201, response.json()
+        assert response.json()["plan_code"] == "CUSTOM"
+
+
 # --- Out-of-path cases (design section 12) --------------------------------------------------
 
 
