@@ -171,3 +171,47 @@ def recommend(keys, car, zone, plans=None):
         "cheapest_total": min((c["total"] for c in candidates), default=None),
         "excluded": excluded,
     }
+
+
+DEDUCTIBLES = (0, 2500, 5000)
+KEY_NAMES = ("budget_max", "cover_level", "usage", "parking", "flood_area", "priorities", "coverage_amount",
+             "deductible")
+
+
+def clean_keys(raw):
+    """Only the preference keys with values the questions on screen 4 allow (design section 7).
+
+    For keys that come from outside: the assistant's understanding of a message, or what Django
+    has stored. Returns (clean, dropped): dropped lists the key names left out. A key set to None
+    is kept as None, meaning "not answered". Priorities lose unknown values and repeats, and keep
+    at most the first 3. The coverage band depends on the car, so pricing checks that.
+    """
+    clean, dropped = {}, []
+    for key, value in (raw or {}).items():
+        if key not in KEY_NAMES:
+            dropped.append(key)
+            continue
+        if value is None:
+            clean[key] = None
+            continue
+        ok = False
+        if key in ("budget_max", "coverage_amount"):
+            ok = isinstance(value, int) and not isinstance(value, bool) and value > 0
+        elif key == "deductible":
+            ok = isinstance(value, int) and not isinstance(value, bool) and value in DEDUCTIBLES
+        elif key == "cover_level":
+            ok = value in COVER_LEVELS
+        elif key == "usage":
+            ok = value in USAGES
+        elif key == "parking":
+            ok = value in PARKINGS
+        elif key == "flood_area":
+            ok = value in FLOOD_ANSWERS
+        elif key == "priorities" and isinstance(value, list):
+            value = list(dict.fromkeys(p for p in value if p in PRIORITIES))[:MAX_PRIORITIES]
+            ok = True
+        if ok:
+            clean[key] = value
+        else:
+            dropped.append(key)
+    return clean, dropped

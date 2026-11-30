@@ -8,6 +8,9 @@ import base64
 import hashlib
 import json
 import logging
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
+from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
@@ -33,6 +36,95 @@ class ModelUnavailable(Exception):
     """The model can't be called at all: no API key, Groq refused the request, Groq is down. 502."""
 
 
+@contextmanager
+def groq_errors():
+    """Turn Groq's and httpx's exceptions into ours."""
+    import groq
+    import httpx
+
+    try:
+        yield
+    except (groq.APITimeoutError, httpx.TimeoutException) as exc:
+        raise ModelTimeout(str(exc)) from exc
+    except groq.BadRequestError as exc:
+        # Groq checks JSON output itself and answers 400 json_validate_failed when the
+        # model's output doesn't fit. That is bad output, so it is worth one retry.
+        if "json_validate_failed" in str(exc):
+            raise ModelOutputError(str(exc)) from exc
+        log.warning("Groq refused the request: %s", exc)
+        raise ModelUnavailable(str(exc)) from exc
+    except groq.APIError as exc:
+        log.warning("Groq call failed: %s", exc)
+        raise ModelUnavailable(str(exc)) from exc
+
+
+def chat_groq(settings: Settings, timeout: float):
+    from langchain_groq import ChatGroq
+
+    if not settings.groq_api_key:
+        raise ModelUnavailable("GROQ_API_KEY is not set")
+    return ChatGroq(
+        model=settings.ai_model,
+        api_key=settings.groq_api_key,
+        temperature=0,
+        request_timeout=timeout,
+        max_retries=0,  # the callers decide about retries
+    )
+
+
+# Groq's request_timeout applies to each network read, not the whole call, so a slow answer
+# can run past it. Each model call runs in a worker thread and we stop waiting at the
+# deadline: Django gives up after 20 seconds, and a late answer is no use to it.
+_calls = ThreadPoolExecutor(max_workers=8, thread_name_prefix="model-call")
+
+
+def call_with_deadline(fn, timeout, **kwargs):
+    """fn(timeout=..., **kwargs), or ModelTimeout once `timeout` seconds have passed."""
+    if timeout <= 0:
+        raise ModelTimeout("No time left")
+    future = _calls.submit(fn, timeout=timeout, **kwargs)
+    try:
+        return future.result(timeout=timeout)
+    except FutureTimeout as exc:
+        future.cancel()
+        raise ModelTimeout("The model call ran past the deadline") from exc
+
+
+class GroqChatModel:
+    """Text-only calls for the assistant: one structured-output call, or one plain-text call.
+    Never both in one call, and never with tools: Groq doesn't combine them (design 8.2)."""
+
+    def __init__(self, settings: Settings):
+        self.settings = settings
+        self.name = settings.ai_model
+
+    def structured(self, *, system, user, schema, timeout):
+        from langchain_core.messages import HumanMessage, SystemMessage
+
+        method = self.settings.ai_output_method
+        options = {"strict": True} if method == "json_schema" else {}
+        if method == "json_mode":
+            system += "\n\nThe JSON must match this schema:\n" + json.dumps(schema.model_json_schema())
+        reader = chat_groq(self.settings, timeout).with_structured_output(
+            schema, method=method, include_raw=True, **options
+        )
+        with groq_errors():
+            out = reader.invoke([SystemMessage(system), HumanMessage(user)])
+        if out.get("parsing_error") is not None or out.get("parsed") is None:
+            raise ModelOutputError(str(out.get("parsing_error") or "No parsed output"))
+        return out["parsed"]
+
+    def text(self, *, system, user, timeout):
+        from langchain_core.messages import HumanMessage, SystemMessage
+
+        with groq_errors():
+            out = chat_groq(self.settings, timeout).invoke([SystemMessage(system), HumanMessage(user)])
+        text = out.content if isinstance(out.content, str) else ""
+        if not text.strip():
+            raise ModelOutputError("Empty reply")
+        return text.strip()
+
+
 class GroqVisionModel:
     """qwen/qwen3.8-27b (or AI_MODEL) on Groq, through LangChain's ChatGroq."""
 
@@ -42,21 +134,9 @@ class GroqVisionModel:
 
     def read(self, *, prompt, schema, jpeg, timeout, **_):
         # Imported here so mock mode and the tests don't need Groq's packages loaded.
-        import groq
-        import httpx
         from langchain_core.messages import HumanMessage
-        from langchain_groq import ChatGroq
 
-        if not self.settings.groq_api_key:
-            raise ModelUnavailable("GROQ_API_KEY is not set")
-
-        llm = ChatGroq(
-            model=self.settings.ai_model,
-            api_key=self.settings.groq_api_key,
-            temperature=0,
-            request_timeout=timeout,
-            max_retries=0,  # extract.py decides about retries
-        )
+        llm = chat_groq(self.settings, timeout)
         method = self.settings.ai_output_method
         options = {"strict": True} if method == "json_schema" else {}
         reader = llm.with_structured_output(schema, method=method, include_raw=True, **options)
@@ -73,20 +153,8 @@ class GroqVisionModel:
             {"type": "image_url", "image_url": {"url": image_url}},
         ])
 
-        try:
+        with groq_errors():
             out = reader.invoke([message])
-        except (groq.APITimeoutError, httpx.TimeoutException) as exc:
-            raise ModelTimeout(str(exc)) from exc
-        except groq.BadRequestError as exc:
-            # Groq checks JSON output itself and answers 400 json_validate_failed when the
-            # model's output doesn't fit. That is bad output, so it is worth one retry.
-            if "json_validate_failed" in str(exc):
-                raise ModelOutputError(str(exc)) from exc
-            log.warning("Groq refused the request: %s", exc)
-            raise ModelUnavailable(str(exc)) from exc
-        except groq.APIError as exc:
-            log.warning("Groq call failed: %s", exc)
-            raise ModelUnavailable(str(exc)) from exc
 
         if out.get("parsing_error") is not None or out.get("parsed") is None:
             raise ModelOutputError(str(out.get("parsing_error") or "No parsed output"))

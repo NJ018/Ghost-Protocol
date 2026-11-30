@@ -157,6 +157,18 @@ def test_unreadable_field_needs_reupload_or_typing(application, ai_service):
     assert [p.code for p in result.problems] == ["UNREADABLE_FIELD"]
     assert result.problems[0].fields == ("ex_showroom_price",)
     assert result.document.confidence["ex_showroom_price"] == 0
+    # Still counts as read: the customer can type the price in on the confirm form.
+    assert result.document.status == Document.Status.EXTRACTED
+
+
+def test_unreadable_id_needs_reupload(application, ai_service):
+    # An ID has no confirm form: its name is what the invoice is checked against.
+    ai_service.respond = (200, {
+        "doc_type": "id_proof", "fields": {"full_name": None}, "confidence": {}, "meta": {},
+    })
+    result = documents.read_upload(application, upload(), "id_proof")
+    assert [p.code for p in result.problems] == ["UNREADABLE_FIELD"]
+    assert result.document.status == Document.Status.NEEDS_REUPLOAD
 
 
 def test_full_id_number_is_never_stored(application, ai_service):

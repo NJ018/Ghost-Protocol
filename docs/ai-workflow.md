@@ -42,9 +42,9 @@ These come from the steps below, where we know them. **To fill in** for the othe
 | 5. Pricing and ranking | **To fill in** | | | |
 | 6. Validation rules and status | **To fill in** | | | |
 | 7. Document extraction | **To fill in** | | | |
-| 8. Customer API | Not built yet | | | |
+| 8. Customer API | **To fill in** | | | |
 | 9. Frontend: the five screens | NJ018 | "Build step 9", working from steps.md and the design | The five screens, the result screen, and a sample mode (`VITE_SAMPLE_API=1`) so the screens run before step 8 exists. Because step 8 wasn't built, it wrote down the response shapes the screens expect, in `frontend/src/api.js` | **To fill in.** Checked automatically: lint, build, and the sample mode reproducing every worked figure in design sections 6 and 7. Not yet done: a teammate going through the journey in a browser |
-| 10. Assistant | Not built yet | | | |
+| 10. Assistant | **To fill in** | | | |
 | 11. Ops review, evaluation, wrap-up | NJ018 | "Build step 11". Asked to build only the parts that don't need step 8, and to draft the docs with the gaps marked | Ops API with tests, ops login and review screen, `scripts/eval_ai.py`, a `policy_number` and `submitted_quote` on the application for step 8 to reuse, this file, README updates | **To fill in.** Checked automatically: the backend tests and frontend lint and build. Not yet done: the evaluation with a real Groq key, and the ops screen in a browser |
 
 ## What we found the assistants got wrong, or we changed

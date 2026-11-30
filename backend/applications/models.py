@@ -27,12 +27,12 @@ class Application(models.Model):
     customer = models.ForeignKey("accounts.Customer", on_delete=models.CASCADE, related_name="applications")
     status = models.CharField(max_length=32, choices=Status.choices, default=Status.DRAFT)
     flags = models.JSONField(default=list, blank=True, help_text="Reason codes, e.g. NAME_MISMATCH")
-    # Set once, by applications.policy.issue_policy(), when the application is ISSUED (simulated).
-    policy_number = models.CharField(max_length=20, unique=True, null=True, blank=True)
-    # The quote the customer submitted (step 8 sets it). Every price shown is a Quote, so the
-    # latest one isn't necessarily the one they chose.
-    submitted_quote = models.ForeignKey(
-        "Quote", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    chosen_quote = models.ForeignKey(
+        "Quote", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+        help_text="The quote the customer submitted",
+    )
+    policy_number = models.CharField(
+        max_length=20, null=True, blank=True, unique=True, help_text="Set when the policy is issued (simulated)",
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -54,8 +54,8 @@ class Document(models.Model):
 
     class Status(models.TextChoices):
         UPLOADED = "uploaded"  # saved, not read yet
-        EXTRACTED = "extracted"  # the AI service returned fields
-        NEEDS_REUPLOAD = "needs_reupload"  # wrong document or unreadable
+        EXTRACTED = "extracted"  # the AI service returned fields (an invoice may still have some missing)
+        NEEDS_REUPLOAD = "needs_reupload"  # wrong document, or an ID we can't read
         MANUAL_ENTRY = "manual_entry"  # AI service failed; customer types the fields
 
     application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name="documents")
@@ -78,6 +78,7 @@ class Vehicle(models.Model):
     """The car's details after the customer has confirmed them."""
 
     application = models.OneToOneField(Application, on_delete=models.CASCADE, related_name="vehicle")
+    buyer_name = models.CharField(max_length=120, blank=True, help_text="Buyer's name on the invoice")
     make = models.CharField(max_length=60)
     model = models.CharField(max_length=60)
     variant = models.CharField(max_length=60)

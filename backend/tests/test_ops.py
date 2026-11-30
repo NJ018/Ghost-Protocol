@@ -13,7 +13,6 @@ from django.test import Client
 from django.utils import timezone
 
 from accounts.models import AuditEvent, Customer
-from applications import policy
 from applications.models import Application, Document, Plan, PriceListEntry, Quote, Vehicle
 from ops.models import ReviewTask
 
@@ -73,15 +72,16 @@ def make_application(settings, status=S.IN_REVIEW, id_name="Rohan Mehta", flags=
         confidence={"full_name": 0.95, "date_of_birth": 0.9, "id_last4": 0.9},
     )
     Vehicle.objects.create(
-        application=application, make="Velora", model="Hatch", variant="1.2 VX", fuel="petrol", engine_cc=1197,
+        application=application, buyer_name="Rahul Verma", make="Velora", model="Hatch", variant="1.2 VX",
+        fuel="petrol", engine_cc=1197,
         ex_showroom_price=800000, chassis_no="MA3EWDE1S00123456", engine_no="K12NP123456",
         invoice_date=timezone.localdate() - dt.timedelta(days=10), dealer_name="Sunrise Motors Pvt Ltd",
         confirmed_by_customer=True,
     )
     quote = Quote.objects.create(application=application, plan_id="MG", idv=760000, total=41335,
                                  breakdown={"net": 35030, "gst": 6305, "total": 41335, "lines": []})
-    application.submitted_quote = quote
-    application.save(update_fields=["submitted_quote"])
+    application.chosen_quote = quote
+    application.save(update_fields=["chosen_quote"])
     ReviewTask.objects.create(application=application, reasons=list(flags))
     return application
 
@@ -251,7 +251,7 @@ def test_approve_issues_the_policy_and_records_who_decided(reviewer, settings):
     assert response.status_code == 200, response.content
     body = response.json()
     assert body["status"] == "ISSUED"
-    assert re.fullmatch(r"FC-\d{4}-\d{6}", body["policy_number"])
+    assert re.fullmatch(r"FC\d{4}-[0-9A-F]{8}", body["policy_number"])  # journey.new_policy_number()
 
     application.refresh_from_db()
     assert application.status == S.ISSUED
@@ -311,18 +311,3 @@ def test_superuser_can_open_any_status_but_only_decide_in_review(settings):
     issued = make_application(settings, status=S.ISSUED)
     assert client.get(url(issued)).status_code == 200
     assert decide(client, issued, decision="reject", note="No").status_code == 409
-
-
-# --- Issuing a policy ----------------------------------------------------------------------------
-
-
-def test_issue_policy_draws_again_when_a_number_is_taken(settings, monkeypatch):
-    make_application(settings, status=S.ISSUED, customer=make_customer("9000000011", "Taken"))
-    Application.objects.filter(status=S.ISSUED).update(policy_number="FC-2026-000001")
-    application = make_application(settings, customer=make_customer("9000000012", "New"))
-    numbers = iter(["FC-2026-000001", "FC-2026-000002"])
-    monkeypatch.setattr(policy, "new_policy_number", lambda: next(numbers))
-
-    assert policy.issue_policy(application) == "FC-2026-000002"
-    application.refresh_from_db()
-    assert (application.status, application.policy_number) == (S.ISSUED, "FC-2026-000002")

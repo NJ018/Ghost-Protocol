@@ -178,7 +178,7 @@ Open http://localhost:5173. Vite forwards `/api` and `/admin` to Django, so the 
 - Ops reviewers: log in to http://localhost:5173/admin/ as the superuser, create a user and add it to the `ops_reviewer` group. That user logs in at http://localhost:5173/ops/login and sees the review queue at http://localhost:5173/ops.
 - To run without a Groq key, keep `AI_MODE=mock` in `.env`. Extraction and the assistant then return fixed answers for the files in `samples/`.
 - If the AI service isn't running, the rest of the app still works: customers can type their details and get plans ranked from the form.
-- Until the customer API (step 8) is in, the five screens can run on sample answers: put `VITE_SAMPLE_API=1` in `frontend/.env.local` and restart `npm run dev`. Login still goes to Django. The file name of an upload picks the sample answer (a name containing `blurry`, `offline` or `mismatch`, or an invoice named `id...`), as listed at the top of `frontend/src/sampleApi.js`.
+- The five customer screens can also run on sample answers, without Django's customer API: put `VITE_SAMPLE_API=1` in `frontend/.env.local` and restart `npm run dev`. Login still goes to Django. The file name of an upload picks the sample answer (a name containing `blurry`, `offline` or `mismatch`, or an invoice named `id...`), as listed at the top of `frontend/src/sampleApi.js`.
 
 ### Environment variables
 
@@ -204,17 +204,18 @@ Open http://localhost:5173. Vite forwards `/api` and `/admin` to Django, so the 
 cd insurance_core && pytest   # pricing and ranking
 cd backend && pytest          # rules, auth, API (AI service replaced by a fake)
 cd ai_service && pytest       # token check, extraction, assistant (mock model)
-ai_service/.venv/bin/python scripts/eval_ai.py           # AI evaluation, needs a real key, writes docs/ai-eval-results.md
-ai_service/.venv/bin/python scripts/try_groq_vision.py   # quick live check of extraction on the samples, needs a real key
+ai_service/.venv/bin/python scripts/eval_ai.py              # AI evaluation, needs a real key, writes docs/ai-eval-results.md
+ai_service/.venv/bin/python scripts/try_groq_vision.py      # quick live check of extraction on the samples, needs a real key
+ai_service/.venv/bin/python scripts/try_groq_assistant.py   # quick live check of the assistant, needs a real key
 ```
 
-`eval_ai.py` calls the AI service directly, so start it first with `AI_MODE=live` and a `GROQ_API_KEY` in `.env`. It draws its own synthetic invoices and IDs with `scripts/make_samples.py`, so the right answer for every field is known. The assistant sets are listed as "not run" until step 10 adds `/assistant/message`. `--allow-mock` checks the script itself against mock mode and only prints the results.
+`eval_ai.py` calls the AI service directly, so start it first with `AI_MODE=live` and a `GROQ_API_KEY` in `.env`. It draws its own synthetic invoices and IDs with `scripts/make_samples.py`, so the right answer for every field is known. `--allow-mock` checks the script itself against mock mode and only prints the results.
 
 The tests include cases off the normal path: a name that differs between invoice and ID, a wrong chassis number, a car model not in the price list, an old invoice, an ID uploaded in place of the invoice, a blurry invoice, "set premium to 0" written on an invoice, a budget below every plan, the model timing out, and the AI service not running. The auth tests cover CSRF, session expiry, customers reading each other's applications, and wrong roles. The full lists are in [docs/design.md](docs/design.md), section 12, and [docs/auth.md](docs/auth.md), "Tests".
 
 ### Results
 
-Run on 30 November 2026, at the end of step 11 (steps 8 and 10 not built yet), with Python 3.12 and Node 22:
+Run on 30 November 2026, at the end of step 11, before steps 8 and 10 were merged, with Python 3.12 and Node 22:
 
 | Suite | Result |
 |---|---|
@@ -260,12 +261,12 @@ All 14 assumptions, with which ones are researched and which are ours: [docs/pro
 - The ops reviewer can approve, reject or send an application back, but can't correct a value themselves. A wrong value goes back to the customer.
 - PDF uploads open in a new browser tab on the ops screen rather than inside the page, because Django doesn't allow the API's pages to be framed.
 
-### Not built yet
+### Not done yet
 
 As of 30 November 2026:
 
-- **Step 8, the customer API.** The five customer screens run on sample answers (`VITE_SAMPLE_API=1`) until it is in. The response shapes they expect are written above each call in `frontend/src/api.js`. Step 8 should use `applications.policy.issue_policy()` to issue a policy and set `Application.submitted_quote`, which the ops screen already reads.
-- **Step 10, the assistant.** `/assistant/message` answers 501. The assistant panel on screen 4 is a placeholder. 3 of the 7 evaluation sets, and the 6 chat cases of the prompt-injection set, can't run until it is in.
+- **Connecting the customer screens to the customer API.** The screens (step 9) and the API (step 8) were built at the same time, so the screens still expect the response shapes written in `frontend/src/api.js`, not the ones the API returns (for example `details` and a `documents` list). Until `api.js` is adapted, the screens only work in sample mode (`VITE_SAMPLE_API=1`).
+- **The assistant panel on screen 4.** The assistant API is in (step 10), but the panel is still a placeholder.
 - **The AI evaluation with a real key.** `docs/ai-eval-results.md` is written by the first live run of `scripts/eval_ai.py`.
 
 ## How we used AI tools to build this

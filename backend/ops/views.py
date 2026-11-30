@@ -20,8 +20,8 @@ from accounts import audit
 from accounts.audit import Action
 from accounts.permissions import IsOpsReviewer
 from applications import status as app_status
+from applications.journey import issue_policy
 from applications.models import Application, Document
-from applications.policy import issue_policy
 from config.serializers import StrictSerializer
 from ops import review
 from ops.models import ReviewTask
@@ -31,7 +31,7 @@ Decision = ReviewTask.Decision
 
 
 def visible_applications(user):
-    queryset = Application.objects.select_related("customer", "submitted_quote__plan")
+    queryset = Application.objects.select_related("customer", "chosen_quote__plan")
     return queryset if user.is_superuser else queryset.filter(status=S.IN_REVIEW)
 
 

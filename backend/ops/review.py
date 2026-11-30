@@ -10,7 +10,8 @@ from django.utils import timezone
 
 from applications import rules
 from applications.documents import cut_id_number
-from applications.models import Document, Vehicle
+from applications.journey import confirmed_vehicle, invoice_name, latest_document
+from applications.models import Document
 
 INVOICE_LABELS = {
     "buyer_name": "Buyer name",
@@ -29,17 +30,6 @@ INVOICE_LABELS = {
 PASS, FLAG, NOT_CHECKED = "pass", "flag", "not_checked"
 
 
-def latest_document(application, doc_type):
-    return application.documents.filter(doc_type=doc_type).order_by("-created_at", "-pk").first()
-
-
-def vehicle_of(application):
-    try:
-        return application.vehicle
-    except Vehicle.DoesNotExist:
-        return None
-
-
 def file_type(document):
     return document.file_path.rsplit(".", 1)[-1].lower()
 
@@ -56,7 +46,7 @@ def document_summary(document):
 
 
 def _vehicle_values(vehicle):
-    values = {name: getattr(vehicle, name) for name in INVOICE_LABELS if name != "buyer_name"}
+    values = {name: getattr(vehicle, name) for name in INVOICE_LABELS}
     if values.get("invoice_date"):
         values["invoice_date"] = values["invoice_date"].isoformat()
     return values
@@ -74,11 +64,10 @@ def invoice_fields(invoice, vehicle):
             "label": label,
             "read": read.get(name),
             "confidence": confidence.get(name),
-            # The buyer name isn't on the vehicle: the invoice's own value is what was used.
-            "confirmed": read.get(name) if name == "buyer_name" else confirmed.get(name),
+            "confirmed": confirmed.get(name),
         }
         row["changed_by_customer"] = (
-            bool(invoice) and invoice.status != Document.Status.MANUAL_ENTRY and name != "buyer_name"
+            bool(invoice) and invoice.status != Document.Status.MANUAL_ENTRY
             and vehicle is not None and _differs(row["read"], row["confirmed"])
         )
         rows.append(row)
@@ -109,7 +98,11 @@ def _not_checked(check, note):
 def checks(invoice, id_proof, vehicle, price_list=None):
     """What each value was compared against, and whether it passed."""
     rows = []
-    buyer = (invoice.extracted or {}).get("buyer_name") if invoice else None
+    # The same name the step 8 rules compared: what the AI read clearly, else what the customer typed.
+    if vehicle is not None:
+        buyer = invoice_name(invoice, vehicle)
+    else:
+        buyer = (invoice.extracted or {}).get("buyer_name") if invoice else None
     id_name = (id_proof.extracted or {}).get("full_name") if id_proof else None
     if not buyer or not id_name:
         rows.append(_not_checked(
@@ -169,8 +162,8 @@ def quote_summary(quote):
 
 
 def submitted_quote(application):
-    """The quote the customer submitted, or their latest one if step 8 didn't record it."""
-    return application.submitted_quote or application.quotes.select_related("plan").first()
+    """The quote the customer submitted (chosen_quote), or their latest one if none is recorded."""
+    return application.chosen_quote or application.quotes.select_related("plan").first()
 
 
 def car_name(vehicle):
@@ -190,7 +183,7 @@ def queue_item(application):
     return {
         "id": application.pk,
         "customer_name": application.customer.name,
-        "car": car_name(vehicle_of(application)),
+        "car": car_name(confirmed_vehicle(application)),
         "reasons": task.reasons if task and task.reasons else application.flags,
         "in_review_since": task.created_at if task else application.updated_at,
         "plan_name": quote_summary(quote)["plan_name"] if quote else None,
@@ -201,7 +194,7 @@ def queue_item(application):
 def application_detail(application):
     invoice = latest_document(application, Document.DocType.INVOICE)
     id_proof = latest_document(application, Document.DocType.ID_PROOF)
-    vehicle = vehicle_of(application)
+    vehicle = confirmed_vehicle(application)
     task = open_review_task(application)
     customer = application.customer
     id_read = (id_proof.extracted or {}) if id_proof else {}
