@@ -1,7 +1,16 @@
 import { useEffect, useState } from 'react'
-import { BrowserRouter, Link, Route, Routes, useNavigate } from 'react-router'
-import { ensureCsrfCookie, getHealth, getMe, logout } from './api'
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router'
+import { ensureCsrfCookie, getHealth } from './api'
+import { STEPS } from './appState'
+import ApplicationProvider from './components/ApplicationProvider'
+import ApplyLayout from './components/ApplyLayout'
+import Car from './pages/Car'
+import Details from './pages/Details'
+import IdProof from './pages/IdProof'
 import Login from './pages/Login'
+import Needs from './pages/Needs'
+import Plans from './pages/Plans'
+import Result from './pages/Result'
 
 function HealthBadge() {
   const [health, setHealth] = useState(null)
@@ -39,46 +48,22 @@ function Page({ title, children }) {
   )
 }
 
-function SessionBar() {
-  const navigate = useNavigate()
-  const [me, setMe] = useState(undefined) // undefined while loading, null when logged out
-
-  useEffect(() => {
-    getMe()
-      .then(setMe)
-      .catch(() => setMe(null))
-  }, [])
-
-  async function handleLogout() {
-    await logout().catch(() => {})
-    setMe(null)
-    navigate('/login')
-  }
-
-  if (me === undefined) return null
-  if (me === null) {
-    return (
-      <Link to="/login" className="font-medium text-sky-700 hover:underline">
-        Log in
-      </Link>
-    )
-  }
-  return (
-    <p className="text-sm text-slate-700">
-      Logged in as {me.phone ?? me.username}.{' '}
-      <button onClick={handleLogout} className="font-medium text-sky-700 hover:underline">
-        Log out
-      </button>
-    </p>
-  )
-}
-
 function Home() {
   return (
     <Page title="FirstCover">
-      <p>Motor insurance for your new car. The screens are built in step 9.</p>
-      <div className="mt-6 space-y-4">
-        <SessionBar />
+      <p>Insurance for your new car in about 10 minutes. Upload your invoice and we fill in the details for you.</p>
+      <ol className="mt-4 list-decimal space-y-1 pl-5 text-sm">
+        {STEPS.map((step) => (
+          <li key={step.id}>{step.label}</li>
+        ))}
+      </ol>
+      <Link
+        to="/apply"
+        className="mt-6 inline-block rounded-md bg-sky-700 px-4 py-2 font-medium text-white hover:bg-sky-800"
+      >
+        Start or continue
+      </Link>
+      <div className="mt-8 border-t border-slate-200 pt-4">
         <HealthBadge />
       </div>
     </Page>
@@ -96,7 +81,23 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
+        <Route
+          path="/apply"
+          element={
+            <ApplicationProvider>
+              <ApplyLayout />
+            </ApplicationProvider>
+          }
+        >
+          <Route path="details" element={<Details />} />
+          <Route path="car" element={<Car />} />
+          <Route path="id" element={<IdProof />} />
+          <Route path="needs" element={<Needs />} />
+          <Route path="plans" element={<Plans />} />
+          <Route path="result" element={<Result />} />
+        </Route>
         <Route path="/ops" element={<Page title="Ops review">The review queue is built in step 11.</Page>} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   )

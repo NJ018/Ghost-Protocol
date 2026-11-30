@@ -177,6 +177,7 @@ Open http://localhost:5173. Vite forwards `/api` and `/admin` to Django, so the 
 - Ops reviewers: log in to http://localhost:5173/admin/ as the superuser, create a user and add it to the `ops_reviewer` group. The ops screen is at http://localhost:5173/ops.
 - To run without a Groq key, keep `AI_MODE=mock` in `.env`. Extraction and the assistant then return fixed answers for the files in `samples/`.
 - If the AI service isn't running, the rest of the app still works: customers can type their details and get plans ranked from the form.
+- Until the customer API (step 8) is in, the five screens can run on sample answers: put `VITE_SAMPLE_API=1` in `frontend/.env.local` and restart `npm run dev`. Login still goes to Django. The file name of an upload picks the sample answer (a name containing `blurry`, `offline` or `mismatch`, or an invoice named `id...`), as listed at the top of `frontend/src/sampleApi.js`.
 
 ### Environment variables
 
