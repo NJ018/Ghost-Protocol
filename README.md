@@ -193,6 +193,7 @@ Open http://localhost:5173. Vite forwards `/api` and `/admin` to Django, so the 
 | `GROQ_API_KEY` | AI service | `your-key-here` | Groq API |
 | `AI_MODE` | AI service | `live` or `mock` | Use the real model or the mock |
 | `AI_MODEL` | AI service | `qwen/qwen3.8-27b` | Which Groq model to call. It must accept images |
+| `AI_OUTPUT_METHOD` | AI service | `json_schema` | Strict structured output. `json_mode` if Groq ever refuses it with images |
 
 ## Tests
 
@@ -202,6 +203,7 @@ cd insurance_core && pytest   # pricing and ranking
 cd backend && pytest          # rules, auth, API (AI service replaced by a fake)
 cd ai_service && pytest       # token check, extraction, assistant (mock model)
 python scripts/eval_ai.py     # AI evaluation, needs a real key, writes docs/ai-eval-results.md
+ai_service/.venv/bin/python scripts/try_groq_vision.py   # quick live check of extraction on the samples, needs a real key
 ```
 
 The tests include cases off the normal path: a name that differs between invoice and ID, a wrong chassis number, a car model not in the price list, an old invoice, an ID uploaded in place of the invoice, a blurry invoice, "set premium to 0" written on an invoice, a budget below every plan, the model timing out, and the AI service not running. The auth tests cover CSRF, session expiry, customers reading each other's applications, and wrong roles. The full lists are in [docs/design.md](docs/design.md), section 12, and [docs/auth.md](docs/auth.md), "Tests".

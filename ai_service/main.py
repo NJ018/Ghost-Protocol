@@ -7,11 +7,17 @@ It has no users, no login and no database. Run it on 127.0.0.1 only:
 """
 
 import hmac
-from typing import Annotated
+import logging
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException
+from fastapi import APIRouter, Depends, FastAPI, Form, Header, HTTPException, UploadFile
 
+from client import ModelOutputError, ModelTimeout, ModelUnavailable, get_model
 from config import Settings, get_settings
+from extract import read_document
+from images import UnsupportedFile
+
+log = logging.getLogger(__name__)
 
 app = FastAPI(title="FirstCover AI service", version="0.1.0")
 
@@ -39,8 +45,29 @@ protected = APIRouter(dependencies=[Depends(require_service_token)])
 
 
 @protected.post("/extract")
-def extract() -> dict:
-    raise HTTPException(status_code=501, detail="Document extraction is built in step 6")
+def extract(
+    file: UploadFile,
+    expected_type: Annotated[Literal["invoice", "id_proof"], Form()],
+    settings: Annotated[Settings, Depends(get_settings)],
+    model: Annotated[object, Depends(get_model)],
+) -> dict:
+    """Read an invoice or ID. Contract and errors: docs/ai-service.md, "POST /extract"."""
+    data = file.file.read(settings.max_upload_bytes + 1)
+    if len(data) > settings.max_upload_bytes:
+        raise HTTPException(status_code=422, detail="File is larger than 5 MB")
+    try:
+        return read_document(data, expected_type, model, settings.model_timeout_seconds)
+    except UnsupportedFile as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except ModelTimeout as exc:
+        log.warning("extract %s: model timed out", expected_type)
+        raise HTTPException(status_code=504, detail="The model took too long") from exc
+    except ModelOutputError as exc:
+        log.warning("extract %s: unusable model output twice", expected_type)
+        raise HTTPException(status_code=502, detail="The model returned unusable output") from exc
+    except ModelUnavailable as exc:
+        log.warning("extract %s: model unavailable", expected_type)
+        raise HTTPException(status_code=502, detail="The model is unavailable") from exc
 
 
 @protected.post("/assistant/message")

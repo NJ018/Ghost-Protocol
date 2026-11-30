@@ -22,6 +22,10 @@ class Settings(BaseSettings):
     # The only production Groq model that reads images. Also does tool use and strict JSON output.
     ai_model: str = "qwen/qwen3.8-27b"
     model_timeout_seconds: int = 15
+    # json_schema = Groq strict structured output. If Groq refuses it together with an image,
+    # set AI_OUTPUT_METHOD=json_mode: our own Pydantic check and retry still apply (design 8.1).
+    ai_output_method: Literal["json_schema", "json_mode"] = "json_schema"
+    max_upload_bytes: int = 5 * 1024 * 1024  # Django checks the same limit first
 
 
 @lru_cache

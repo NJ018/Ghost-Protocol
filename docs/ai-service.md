@@ -115,11 +115,13 @@ Response for an invoice:
     "ex_showroom_price": 0.93,
     "chassis_no": 0.88
   },
-  "meta": { "model": "qwen/qwen3.8-27b", "prompt_version": "extract_invoice.v1", "latency_ms": 2310 }
+  "meta": { "model": "qwen/qwen3.8-27b", "prompt_version": "extract_invoice.v1", "latency_ms": 2310, "attempts": 1 }
 }
 ```
 
 `confidence` has an entry for every field in `fields` (shortened here). A field the model couldn't read is `null` with confidence 0.
+
+The model copies `engine_cc` and `ex_showroom_price` as printed ("Rs. 8,00,000.00") and the AI service converts them to whole numbers. Asked for a number directly, the model read ₹8,00,000.00 as 8000000 in our first live test. Dates come back as YYYY-MM-DD, and a value that isn't a clean number or date becomes `null` with confidence 0 rather than a guess.
 
 For `id_proof`, `fields` holds `full_name`, `date_of_birth` and `id_last4`. The service cuts anything longer than 4 digits from `id_last4` before replying.
 
@@ -173,7 +175,7 @@ For a cover question, `plans` is empty and `sources` lists the policy term secti
 | Status | When | What Django does |
 |---|---|---|
 | 401 | Missing or wrong service token | Logs it as a configuration error |
-| 422 | Bad request body | Bug on our side, logged |
+| 422 | Bad request body, or a file that isn't a readable JPG, PNG or PDF of at most 5 MB | Bug on our side (Django checks the file first), logged |
 | 502 | Model returned unusable output twice | Shows manual entry (extraction) or "assistant offline" (chat) |
 | 504 | Model took longer than 15 seconds | Same as 502 |
 
@@ -181,7 +183,7 @@ Django calls the AI service with a 20-second timeout, a little longer than the s
 
 ## Mock mode
 
-With `AI_MODE=mock`, the AI service doesn't call Groq. `/extract` returns stored answers for the files in `samples/`, matched by file hash, and `/assistant/message` uses simple keyword rules. Django's test suite runs against mock mode, and its tests can also replace `ai_client.py` with a fake, so the Django tests don't need the AI service running at all.
+With `AI_MODE=mock`, the AI service doesn't call Groq. `/extract` returns stored answers for the files in `samples/`, matched by file hash (`ai_service/mock/extract_answers.json`, written by `scripts/make_samples.py`), and `/assistant/message` uses simple keyword rules. Uploading `samples/mock_timeout.png` or `samples/mock_bad_output.png` makes `/extract` answer 504 or 502. Any other file reads as blank: every field `null`, so the customer types the details in. Django's test suite runs against mock mode, and its tests can also replace `ai_client.py` with a fake, so the Django tests don't need the AI service running at all.
 
 ## Running both locally
 
@@ -235,6 +237,7 @@ Open http://localhost:5173. Vite forwards `/api` and `/admin` to Django on port 
 | `GROQ_API_KEY` | AI service | `your-key-here` |
 | `AI_MODE` | AI service | `live` or `mock` |
 | `AI_MODEL` | AI service | `qwen/qwen3.8-27b` |
+| `AI_OUTPUT_METHOD` | AI service | `json_schema` (strict) or `json_mode` |
 
 ## Tests
 

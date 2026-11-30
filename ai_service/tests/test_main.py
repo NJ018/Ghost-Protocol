@@ -33,7 +33,7 @@ def test_wrong_token_is_rejected(client, path):
 
 def test_right_token_is_let_through(client):
     response = client.post("/extract", headers={"X-Service-Token": TOKEN})
-    assert response.status_code == 501  # not built yet, but past the token check
+    assert response.status_code == 422  # past the token check, then refused: no file sent
 
 
 def test_no_token_configured_rejects_everything():

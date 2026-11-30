@@ -43,9 +43,11 @@ jobs:
           cache: pip
           cache-dependency-path: |
             backend/requirements.txt
+            ai_service/requirements.txt
             insurance_core/pyproject.toml
       - run: sh scripts/make_env.sh
-      - run: pip install -r backend/requirements.txt -e insurance_core
+      # The AI service's packages too: tests/test_ai_contract.py starts it in mock mode.
+      - run: pip install -r backend/requirements.txt -r ai_service/requirements.txt -e insurance_core
       - name: Django system check
         run: python manage.py check
         working-directory: backend

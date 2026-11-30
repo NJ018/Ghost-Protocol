@@ -23,12 +23,12 @@ Where to look things up:
 | Step | What we build | Where | Priority | Depends on | Status |
 |---|---|---|---|---|---|
 | 1 | Project setup | all four parts | Must | none | Done |
-| 2 | Docker and CI pipeline | all four parts, repo root | Must (CI), Should (Docker) | 1 | |
+| 2 | Docker and CI pipeline | all four parts, repo root | Must (CI), Should (Docker) | 1 | Done |
 | 3 | Database models and seed data | backend, insurance_core | Must | 1 | Done |
 | 4 | Login, sessions and permissions | backend | Must (customer OTP), Should (ops login, lockout, audit log) | 3 | Done |
 | 5 | Pricing and plan ranking | insurance_core | Must | 1 | Done |
 | 6 | Validation rules and application status | backend | Must | 3 | Done |
-| 7 | Document extraction | ai_service, backend | Must (invoice), Should (ID) | 1, 6 | |
+| 7 | Document extraction | ai_service, backend | Must (invoice), Should (ID) | 1, 6 | Done |
 | 8 | Customer API | backend | Must | 4, 5, 6, 7 | |
 | 9 | Frontend: the five screens | frontend | Must (custom builder is Should) | 1, then 4 and 8 | |
 | 10 | Assistant | ai_service, backend | Should (policy questions are Could) | 5, 8 | |
