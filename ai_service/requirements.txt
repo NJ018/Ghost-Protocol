@@ -1,0 +1,21 @@
+# Web service
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+python-multipart==0.0.34
+pydantic==2.14.4
+pydantic-settings==2.16.3
+
+# AI
+langchain==1.5.2
+langchain-groq==1.2.1
+
+# Turning PDF invoices into images (Groq takes images only) and resizing images
+pypdfium2==5.15.2
+pillow==13.0.0
+langgraph==1.2.24
+
+# Tests
+pytest==9.2.0
+httpx==0.29.0
+
+# Also install the shared package: pip install -e ../insurance_core

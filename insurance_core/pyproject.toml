@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "insurance_core"
+version = "0.1.0"
+description = "Pricing and plan ranking for FirstCover. Plain Python: no Django, no AI, no database."
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.setuptools]
+# This folder is the package itself (see docs/ai-service.md, "Layout").
+package-dir = { "insurance_core" = "." }
+packages = ["insurance_core"]
+
+[tool.setuptools.package-data]
+insurance_core = ["data/*.json"]
