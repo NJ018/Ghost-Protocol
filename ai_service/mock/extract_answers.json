@@ -33,7 +33,7 @@
         }
       }
     },
-    "585c992dfa38a0130b0c0bab781a1c26a6020b0aca0380797c332f2aa9d5d65f": {
+    "509c8c17c707b6bd14c52e68356c581351818bb260d07c36dd9652c93a9f0d6a": {
       "file": "invoice_clean.pdf",
       "answer": {
         "doc_type": "invoice",
@@ -126,6 +126,54 @@
           "engine_no": 0.95,
           "invoice_date": 0.95,
           "dealer_name": 0.95
+        }
+      }
+    },
+    "ce128b3c38f9d9117ef160fe13fa72c4067a32e5a9891267989901d4956516d8": {
+      "file": "invoice_suv.jpg",
+      "answer": {
+        "doc_type": "invoice",
+        "fields": {
+          "buyer_name": "Priya Sharma",
+          "make": "Arvon",
+          "model": "Terra",
+          "variant": "2.0 TD",
+          "fuel": "diesel",
+          "engine_cc": 1956,
+          "ex_showroom_price": 1890000,
+          "chassis_no": "MD2AT20DZ00987654",
+          "engine_no": "AT20D987654",
+          "invoice_date": "2026-11-28",
+          "dealer_name": "Northgate Motors"
+        },
+        "confidence": {
+          "buyer_name": 0.95,
+          "make": 0.95,
+          "model": 0.95,
+          "variant": 0.95,
+          "fuel": 0.95,
+          "engine_cc": 0.95,
+          "ex_showroom_price": 0.95,
+          "chassis_no": 0.95,
+          "engine_no": 0.95,
+          "invoice_date": 0.95,
+          "dealer_name": 0.95
+        }
+      }
+    },
+    "1b698f2dbc56a3f7a64d5f49de5ca2d86bfc6633383e96772fac703094836066": {
+      "file": "id_priya.jpg",
+      "answer": {
+        "doc_type": "id_proof",
+        "fields": {
+          "full_name": "Priya Sharma",
+          "date_of_birth": "1992-07-21",
+          "id_last4": "7715"
+        },
+        "confidence": {
+          "full_name": 0.95,
+          "date_of_birth": 0.9,
+          "id_last4": 0.9
         }
       }
     },
