@@ -43,6 +43,17 @@ const FLAG_TEXT = {
 }
 export const flagText = (code) => FLAG_TEXT[code] ?? code
 
+// The same codes as the ops reviewer sees them (design section 5).
+const REVIEW_TEXT = {
+  NAME_MISMATCH: 'Buyer name on the invoice differs from the name on the ID',
+  UNKNOWN_MODEL: 'Car is not in the price list',
+  PRICE_MISMATCH: 'Ex-showroom price is more than 5% from the price list',
+  CC_MISMATCH: 'Engine size differs from the price list',
+  NOT_NEW: 'Invoice is more than 30 days old',
+  FUTURE_INVOICE_DATE: 'Invoice is dated in the future',
+}
+export const reviewText = (code) => REVIEW_TEXT[code] ?? code
+
 const PRIORITY_TEXT = {
   lowest_price: 'a low price',
   zero_dep: 'zero depreciation',

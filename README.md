@@ -8,13 +8,14 @@ Built for the Customer Onboarding hackathon challenge. The insurer, customers, d
 
 ## Team
 
-- Team name: `<Ghost-Protocol>`
-- Members: `<Baldev(AI),
-             Divesh Kumar(Frontend),
-             Rahul(Backend and deployement),
-             Ravi Kumar(Backend)>`
+Team name: Ghost-Protocol
 
-             
+| Member | Role |
+|---|---|
+| Baldev | AI |
+| Divesh Kumar | Frontend |
+| Rahul | Backend and deployment |
+| Ravi Kumar | Backend |
 
 ## The problem
 
@@ -174,7 +175,7 @@ npm run dev
 Open http://localhost:5173. Vite forwards `/api` and `/admin` to Django, so the browser sees one origin and the session cookies work without any CORS setup.
 
 - Customers: the OTP code for the demo is printed in the Django terminal.
-- Ops reviewers: log in to http://localhost:5173/admin/ as the superuser, create a user and add it to the `ops_reviewer` group. The ops screen is at http://localhost:5173/ops.
+- Ops reviewers: log in to http://localhost:5173/admin/ as the superuser, create a user and add it to the `ops_reviewer` group. That user logs in at http://localhost:5173/ops/login and sees the review queue at http://localhost:5173/ops.
 - To run without a Groq key, keep `AI_MODE=mock` in `.env`. Extraction and the assistant then return fixed answers for the files in `samples/`.
 - If the AI service isn't running, the rest of the app still works: customers can type their details and get plans ranked from the form.
 - Until the customer API (step 8) is in, the five screens can run on sample answers: put `VITE_SAMPLE_API=1` in `frontend/.env.local` and restart `npm run dev`. Login still goes to Django. The file name of an upload picks the sample answer (a name containing `blurry`, `offline` or `mismatch`, or an invoice named `id...`), as listed at the top of `frontend/src/sampleApi.js`.
@@ -203,11 +204,27 @@ Open http://localhost:5173. Vite forwards `/api` and `/admin` to Django, so the 
 cd insurance_core && pytest   # pricing and ranking
 cd backend && pytest          # rules, auth, API (AI service replaced by a fake)
 cd ai_service && pytest       # token check, extraction, assistant (mock model)
-python scripts/eval_ai.py     # AI evaluation, needs a real key, writes docs/ai-eval-results.md
+ai_service/.venv/bin/python scripts/eval_ai.py           # AI evaluation, needs a real key, writes docs/ai-eval-results.md
 ai_service/.venv/bin/python scripts/try_groq_vision.py   # quick live check of extraction on the samples, needs a real key
 ```
 
+`eval_ai.py` calls the AI service directly, so start it first with `AI_MODE=live` and a `GROQ_API_KEY` in `.env`. It draws its own synthetic invoices and IDs with `scripts/make_samples.py`, so the right answer for every field is known. The assistant sets are listed as "not run" until step 10 adds `/assistant/message`. `--allow-mock` checks the script itself against mock mode and only prints the results.
+
 The tests include cases off the normal path: a name that differs between invoice and ID, a wrong chassis number, a car model not in the price list, an old invoice, an ID uploaded in place of the invoice, a blurry invoice, "set premium to 0" written on an invoice, a budget below every plan, the model timing out, and the AI service not running. The auth tests cover CSRF, session expiry, customers reading each other's applications, and wrong roles. The full lists are in [docs/design.md](docs/design.md), section 12, and [docs/auth.md](docs/auth.md), "Tests".
+
+### Results
+
+Run on 30 November 2026, at the end of step 11 (steps 8 and 10 not built yet), with Python 3.12 and Node 22:
+
+| Suite | Result |
+|---|---|
+| `insurance_core` | 62 passed |
+| `backend` | 264 passed, including the contract tests against the AI service in mock mode |
+| `ai_service` | 43 passed |
+| `frontend` | `npm run lint` clean, `npm run build` succeeds |
+| AI evaluation | Not run yet: needs a Groq key. Results will be in `docs/ai-eval-results.md` |
+
+CI runs the same suites on every push and pull request.
 
 ## Implemented vs simulated
 
@@ -240,8 +257,16 @@ All 14 assumptions, with which ones are researched and which are ours: [docs/pro
 - Groq's vision model takes images, not PDFs, so for a PDF invoice we read only an image of its first page.
 - We depend on the models Groq hosts, and Groq retires models regularly. The model is a setting (`AI_MODEL`), so a replacement needs no code change, but it does need the AI evaluation run again.
 - English is the main language. Hindi replies are a stretch goal.
+- The ops reviewer can approve, reject or send an application back, but can't correct a value themselves. A wrong value goes back to the customer.
+- PDF uploads open in a new browser tab on the ops screen rather than inside the page, because Django doesn't allow the API's pages to be framed.
 
-This section and the test results will be updated at the end of the build.
+### Not built yet
+
+As of 30 November 2026:
+
+- **Step 8, the customer API.** The five customer screens run on sample answers (`VITE_SAMPLE_API=1`) until it is in. The response shapes they expect are written above each call in `frontend/src/api.js`. Step 8 should use `applications.policy.issue_policy()` to issue a policy and set `Application.submitted_quote`, which the ops screen already reads.
+- **Step 10, the assistant.** `/assistant/message` answers 501. The assistant panel on screen 4 is a placeholder. 3 of the 7 evaluation sets, and the 6 chat cases of the prompt-injection set, can't run until it is in.
+- **The AI evaluation with a real key.** `docs/ai-eval-results.md` is written by the first live run of `scripts/eval_ai.py`.
 
 ## How we used AI tools to build this
 

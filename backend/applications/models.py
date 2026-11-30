@@ -27,6 +27,13 @@ class Application(models.Model):
     customer = models.ForeignKey("accounts.Customer", on_delete=models.CASCADE, related_name="applications")
     status = models.CharField(max_length=32, choices=Status.choices, default=Status.DRAFT)
     flags = models.JSONField(default=list, blank=True, help_text="Reason codes, e.g. NAME_MISMATCH")
+    # Set once, by applications.policy.issue_policy(), when the application is ISSUED (simulated).
+    policy_number = models.CharField(max_length=20, unique=True, null=True, blank=True)
+    # The quote the customer submitted (step 8 sets it). Every price shown is a Quote, so the
+    # latest one isn't necessarily the one they chose.
+    submitted_quote = models.ForeignKey(
+        "Quote", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
