@@ -136,7 +136,7 @@ Request:
   "application_id": "6f1c2a0e-...",
   "message": "our street floods in July, budget 42k, want zero dep",
   "keys": { "budget_max": null, "cover_level": "my_car_too", "priorities": [] },
-  "car": { "model": "Velora Hatch 1.2 VX", "engine_cc": 1197, "zone": "A", "standard_idv": 760000 },
+  "car": { "model": "Velora Hatch 1.2 VX", "engine_cc": 1197, "ex_showroom_price": 800000, "zone": "A", "standard_idv": 760000 },
   "history": [
     { "role": "customer", "text": "hi" },
     { "role": "assistant", "text": "Hi, tell me what you need from your policy." }
@@ -144,7 +144,7 @@ Request:
 }
 ```
 
-No name, phone, email, ID details or session ID. `application_id` is only for matching log lines.
+No name, phone, email, ID details or session ID: the AI service refuses any field not shown here (422). `application_id` is only for matching log lines. `ex_showroom_price` is needed because the tools price plans with `insurance_core`.
 
 Response:
 
@@ -154,12 +154,12 @@ Response:
   "keys_update": { "budget_max": 42000, "flood_area": "yes", "priorities": ["zero_dep"] },
   "reply": "I've set your budget to ₹42,000 ...",
   "plans": [
-    { "code": "MG", "total": 41335, "reasons": ["MATCHED_PRIORITY:zero_dep", "FLOOD_AREA_ENGINE_COVER"] },
-    { "code": "CP", "total": 40343, "reasons": ["MATCHED_PRIORITY:zero_dep"] }
+    { "code": "MG", "total": 41335, "reasons": ["MATCHED_PRIORITY:zero_dep", "FLOOD_AREA_ENGINE_COVER"], "just_over_budget": false, "over_budget_by": 0 },
+    { "code": "TC", "total": 43482, "reasons": ["MATCHED_PRIORITY:zero_dep"], "just_over_budget": true, "over_budget_by": 1482 }
   ],
   "sources": [],
   "guard": { "passed": true, "fallback_used": false },
-  "meta": { "model": "qwen/qwen3.8-27b", "prompt_version": "understand_ask.v1+explain_plans.v1", "latency_ms": 3120 }
+  "meta": { "model": "qwen/qwen3.8-27b", "prompt_version": "understand_ask.v1+explain_plans.v1", "latency_ms": 3120, "written_by": "model" }
 }
 ```
 
@@ -168,7 +168,11 @@ Django then:
 2. Re-prices every plan in `plans` with `insurance_core` and replaces the totals with its own numbers. If any number differs, it logs the mismatch and shows its own template reply instead.
 3. Saves the turn to the chat history and writes `meta` to `ai_logs`.
 
-For a cover question, `plans` is empty and `sources` lists the policy term sections used, like `["ADD-EP-1"]`.
+For a cover question, `plans` is empty and `sources` lists the policy term sections used, like `["ADD-EP-1"]`. For a custom plan, `plans` holds one entry with `"code": "CUSTOM"` and its `config`. `keys_update` holds only the keys this message changed. When a required key is missing, `intent` is still `recommend` (or `custom_plan`), `plans` is empty and the reply asks for it.
+
+Only a failure to understand the message is an error (504 or 502). If writing the reply fails or runs out of time, the reply is a template built from the tool output (`"written_by": "template"`). Every model call stops at the 15-second deadline even if Groq's own timeout hasn't fired, because Groq's timeout applies to each network read, not the whole call.
+
+Django's chat endpoint is `GET` and `POST /api/applications/{id}/chat`. POST answers `{offline, intent, reply, keys, changed_keys, plans, sources}`; each plan carries Django's own price breakdown and the `quote_id` it was saved under. If the AI service fails, POST answers 503 with `"offline": true` and the customer's message is kept.
 
 ### Errors
 
