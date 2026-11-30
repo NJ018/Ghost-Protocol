@@ -15,9 +15,12 @@ function Header({ me }) {
   }
 
   return (
-    <header className="border-b border-slate-200 bg-white">
+    <header className="sticky top-0 z-20 border-b border-white/60 bg-white/70 backdrop-blur-xl">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
-        <Link to="/" className="text-lg font-semibold text-sky-800">
+        <Link to="/" className="flex items-center gap-2 text-lg font-bold tracking-tight text-slate-900">
+          <span className="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-sky-600 to-violet-500 text-sm text-white shadow-md shadow-sky-600/30">
+            F
+          </span>
           FirstCover
         </Link>
         <div className="flex items-center gap-3 text-sm text-slate-600">
@@ -44,11 +47,15 @@ function Progress({ current, reachable }) {
         {STEPS.map((step, i) => {
           const isCurrent = step.id === current
           const isDone = done || i < index
-          const bar = isCurrent ? 'bg-sky-700' : isDone ? 'bg-sky-300' : 'bg-slate-200'
+          const bar = isCurrent
+            ? 'bg-gradient-to-r from-sky-600 to-violet-500 shadow-sm shadow-sky-600/40'
+            : isDone
+              ? 'bg-sky-300'
+              : 'bg-slate-200/80'
           const text = isCurrent ? 'font-semibold text-sky-900' : isDone ? 'text-slate-700' : 'text-slate-400'
           const content = (
             <>
-              <span className={`block h-1.5 rounded-full ${bar}`} />
+              <span className={`block h-2 rounded-full transition-all ${bar}`} />
               <span className={`mt-2 hidden text-sm sm:block ${text}`}>
                 {i + 1}. {step.label}
               </span>
@@ -105,14 +112,14 @@ export default function ApplyLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen">
       <Header me={me} />
       {usingSampleApi && (
         <p className="bg-amber-100 px-4 py-1 text-center text-xs text-amber-900">
           Sample mode: application data comes from sampleApi.js, not Django.
         </p>
       )}
-      <main className="mx-auto max-w-5xl px-4 py-6 sm:py-8">{body}</main>
+      <main className="fc-fade-in mx-auto max-w-5xl px-4 py-8 sm:py-12">{body}</main>
     </div>
   )
 }

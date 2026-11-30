@@ -1,1 +1,99 @@
 @import "tailwindcss";
+
+/* Modern theme. The pages use "sky" as the brand colour; it is remapped to indigo here, and
+   the shared components (components/ui.jsx) pair it with violet for gradients. */
+@theme {
+  --color-sky-50: #eef2ff;
+  --color-sky-100: #e0e7ff;
+  --color-sky-200: #c7d2fe;
+  --color-sky-300: #a5b4fc;
+  --color-sky-400: #818cf8;
+  --color-sky-500: #6366f1;
+  --color-sky-600: #5b50f0;
+  --color-sky-700: #4f46e5;
+  --color-sky-800: #4338ca;
+  --color-sky-900: #312e81;
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --animate-fc-fade-in: fc-fade-in 0.35s ease-out both;
+  @keyframes fc-fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    color: #0f172a;
+    min-height: 100vh;
+    line-height: 1.55;
+    background:
+      radial-gradient(1000px 480px at 0% -10%, rgb(99 102 241 / 0.18), transparent 60%),
+      radial-gradient(900px 460px at 100% 0%, rgb(168 85 247 / 0.14), transparent 60%),
+      radial-gradient(700px 420px at 50% 110%, rgb(56 189 248 / 0.1), transparent 60%),
+      #f6f7fb;
+    background-attachment: fixed;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
+  }
+
+  ::selection {
+    background: #c7d2fe;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="range"] {
+    accent-color: #4f46e5;
+  }
+
+  input[type="file"]::file-selector-button {
+    margin-right: 0.75rem;
+    border: 0;
+    border-radius: 999px;
+    background: #eef2ff;
+    padding: 0.5rem 1.1rem;
+    font-weight: 600;
+    color: #4338ca;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  input[type="file"]::file-selector-button:hover {
+    background: #e0e7ff;
+  }
+
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid #6366f1;
+    outline-offset: 3px;
+  }
+}
+
+@layer utilities {
+  .fc-fade-in {
+    animation: var(--animate-fc-fade-in);
+  }
+
+  /* Cards lift slightly on hover where they are clickable (plan cards) */
+  .fc-card:has(button:hover) {
+    box-shadow: 0 20px 40px -18px rgb(79 70 229 / 0.25);
+  }
+}

@@ -47,7 +47,7 @@ export default function OpsLayout() {
   } else body = <Outlet context={{ me }} />
 
   return (
-    <div className="min-h-screen bg-slate-100">
+    <div className="min-h-screen">
       <header className="border-b border-slate-200 bg-slate-900 text-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
           <Link to="/ops" className="font-semibold">
