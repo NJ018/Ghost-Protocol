@@ -167,6 +167,8 @@ def application_data(application):
         },
         "documents": [document_data(d) for d in application.documents.order_by("-created_at", "-pk")],
         # The latest upload of each kind: what screens 2 and 3 show.
+        # Standard IDV (ex-showroom less 5%) once the car is known: the coverage sliders use it.
+        "idv": pricing.standard_idv(vehicle.ex_showroom_price) if vehicle else None,
         "invoice": _latest_document(application, Document.DocType.INVOICE),
         "id_proof": _latest_document(application, Document.DocType.ID_PROOF),
         "vehicle": None if vehicle is None else {
