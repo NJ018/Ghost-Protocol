@@ -184,7 +184,7 @@ export const documentFileUrl = (id, docId) =>
   usingSampleApi ? sample.documentFileUrl(id, docId) : `/api/applications/${id}/documents/${docId}/file`
 
 // Screen 2. Body: the invoice fields the customer confirmed or corrected (the invoice fields of
-// Document, with numbers as numbers and invoice_date as YYYY-MM-DD) plus typed_chassis_no.
+// Document, with numbers as numbers and invoice_date as YYYY-MM-DD).
 // Works after any invoice upload that isn't the wrong document, including manual entry.
 // Runs the rules and returns { problems: [Problem], application: Application }.
 // With a customer-fixable problem (CHASSIS_FORMAT, CHASSIS_MISMATCH) nothing is saved and

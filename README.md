@@ -23,7 +23,7 @@ Buying a first policy for a new car is slower and more confusing than it needs t
 
 Version 1 solves only this first-time onboarding problem. It uses AI for three parts of it:
 
-- **Document verification.** The customer uploads the dealer invoice and an ID proof instead of typing everything in. A vision model reads both and fills in the vehicle and name fields, with a confidence for each one. Rule checks then compare the two documents and the typed chassis number, so a wrong file, a blurry scan or a name mismatch is caught straight away, not days later by a person. Only applications with a problem the customer can't fix go to an ops reviewer.
+- **Document verification.** The customer uploads the dealer invoice and an ID proof instead of typing everything in. A vision model reads both and fills in the vehicle and name fields, with a confidence for each one. Rules validate the confirmed chassis number and compare the names on the two documents. Only applications with a problem the customer can't fix go to an ops reviewer.
 - **Recommending prebuilt policies.** The customer answers a few questions or just describes what they need ("I drive in Mumbai and worry about floods, budget around 30,000"). The assistant turns that into the answers the recommender needs, asks for anything missing, and shows the top 3 plans from our catalogue with a full price breakdown and a plain-language reason for each.
 - **Creating a custom policy.** If no prebuilt plan fits, the customer builds their own: cover amount, add-ons and deductible. The assistant explains what each add-on covers, using only our policy terms, and suggests which ones match what the customer told it. The premium updates as they choose.
 
@@ -39,7 +39,7 @@ Full framing, evidence and assumptions: [docs/problem.md](docs/problem.md)
 ## What the app does
 
 1. The customer enters their name, phone, email and city.
-2. They upload the dealer invoice and type the chassis number. AI reads the invoice and fills in make, model, variant, engine cc, ex-showroom price, chassis number and invoice date. The customer checks every field.
+2. They upload the dealer invoice. AI reads the invoice and fills in make, model, variant, engine cc, ex-showroom price, chassis number and invoice date. The customer checks every field.
 3. They upload an ID proof. AI reads the name, and the app checks it against the invoice.
 4. They answer a few questions (cover amount, budget, how they use the car, flood risk, what matters most) or just type what they want to the assistant.
 5. The app shows the top 3 plans from our catalogue with the full price breakdown and a short reason for each. The customer can also build a custom plan.

@@ -38,8 +38,7 @@ class UploadSerializer(StrictSerializer):
 
 
 class VehicleSerializer(StrictSerializer):
-    """Screen 2: the invoice fields as the customer confirmed or corrected them, and the
-    chassis number they typed from the car itself."""
+    """Screen 2: the invoice fields as the customer confirmed or corrected them."""
 
     buyer_name = serializers.CharField(max_length=120)
     make = serializers.CharField(max_length=60)
@@ -49,7 +48,7 @@ class VehicleSerializer(StrictSerializer):
     engine_cc = serializers.IntegerField(min_value=1, max_value=10_000)
     ex_showroom_price = serializers.IntegerField(min_value=1, max_value=1_000_000_000)
     chassis_no = serializers.CharField(max_length=40, help_text="As printed on the invoice")
-    typed_chassis_no = serializers.CharField(max_length=40, help_text="As typed by the customer")
+    typed_chassis_no = serializers.CharField(max_length=40, required=False)  # Legacy clients
     engine_no = serializers.CharField(max_length=40, required=False, allow_blank=True, default="")
     invoice_date = serializers.DateField()
     dealer_name = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")

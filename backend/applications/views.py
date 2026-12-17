@@ -194,7 +194,7 @@ def document_file(request, application_id, document_id):
 @api_view(["PUT"])
 @permission_classes([IsCustomer])
 def confirm_vehicle(request, application_id):
-    """Body: the invoice fields as confirmed (see VehicleSerializer) and typed_chassis_no.
+    """Body: the invoice fields as confirmed (see VehicleSerializer).
     Runs the vehicle rules. A chassis number the customer must fix is a 400 with problems,
     and nothing is saved. Anything an ops reviewer decides is saved in flags and doesn't
     block the quote. 200 with problems (the ops-review ones) and the application."""
@@ -208,10 +208,11 @@ def confirm_vehicle(request, application_id):
     serializer.is_valid(raise_exception=True)
     data = serializer.validated_data
 
-    typed = data["typed_chassis_no"]
+    chassis = data["chassis_no"]
+    typed = data.get("typed_chassis_no")
     fixes = [p for p in (
-        rules.check_chassis_format(typed),
-        rules.check_chassis_mismatch(typed, data["chassis_no"]),
+        rules.check_chassis_format(typed if typed is not None else chassis),
+        rules.check_chassis_mismatch(typed, chassis) if typed is not None else None,
     ) if p]
     if fixes:
         return Response(
@@ -220,7 +221,7 @@ def confirm_vehicle(request, application_id):
         )
 
     fields = {k: v for k, v in data.items() if k != "typed_chassis_no"}
-    fields["chassis_no"] = rules.normalise_chassis(typed)
+    fields["chassis_no"] = rules.normalise_chassis(chassis)
     for name in ("buyer_name", "make", "model", "variant", "engine_no", "dealer_name"):
         fields[name] = fields[name].strip()
     try:

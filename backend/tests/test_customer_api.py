@@ -123,8 +123,8 @@ class Api:
     def id_proof(self):
         return self.upload(f"{self.app}/documents?type=id_proof")
 
-    def vehicle(self, typed_chassis_no="MA3EWDE1S00123456", **changes):
-        body = {**INVOICE, "invoice_date": days_ago(5), "typed_chassis_no": typed_chassis_no, **changes}
+    def vehicle(self, **changes):
+        body = {**INVOICE, "invoice_date": days_ago(5), **changes}
         return self.put(f"{self.app}/vehicle", body)
 
     def preferences(self, **changes):
@@ -277,7 +277,7 @@ def test_typed_chassis_number_differs_from_the_invoice(api):
 def test_chassis_number_with_the_letter_o(api):
     api.start()
     api.invoice()
-    response = api.vehicle(chassis_no="MA3EWDE1S0O123456", typed_chassis_no="MA3EWDE1S0O123456")
+    response = api.vehicle(chassis_no="MA3EWDE1S0O123456")
     assert response.status_code == 400
     assert [p["code"] for p in response.json()["problems"]] == ["CHASSIS_FORMAT"]
 
@@ -285,7 +285,7 @@ def test_chassis_number_with_the_letter_o(api):
 def test_chassis_number_is_saved_normalised(api):
     api.start()
     api.invoice()
-    assert api.vehicle(typed_chassis_no="ma3-ewde1s 00123456").status_code == 200
+    assert api.vehicle(chassis_no="ma3-ewde1s 00123456").status_code == 200
     assert api.state()["vehicle"]["chassis_no"] == "MA3EWDE1S00123456"
 
 

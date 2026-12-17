@@ -251,11 +251,11 @@ const normChassis = (value) => String(value ?? '').replace(/[\s-]/g, '').toUpper
 
 function vehicleChecks(vehicle, typedChassis) {
   const problems = []
-  const typed = normChassis(typedChassis)
-  if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(typed)) {
+  const chassis = normChassis(typedChassis ?? vehicle.chassis_no)
+  if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(chassis)) {
     problems.push(problem('CHASSIS_FORMAT', "That chassis number doesn't look right: it must be 17 letters and digits, without I, O or Q.", ['chassis_no']))
   }
-  if (typed !== normChassis(vehicle.chassis_no)) {
+  if (typedChassis != null && chassis !== normChassis(vehicle.chassis_no)) {
     problems.push(problem('CHASSIS_MISMATCH', "The chassis number you typed doesn't match the one on the invoice. Please check both.", ['chassis_no']))
   }
   const entry = PRICE_LIST.find(

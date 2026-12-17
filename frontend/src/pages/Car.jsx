@@ -19,13 +19,12 @@ function startingValues(app) {
 }
 
 // The form values as the API takes them: numbers as numbers, empty optional fields as "".
-function toRequestBody(values, typedChassis) {
+function toRequestBody(values) {
   const body = {}
   for (const field of INVOICE_FIELDS) {
     const value = values[field.name].trim()
     body[field.name] = field.type === 'number' ? Math.round(Number(value)) : value
   }
-  body.typed_chassis_no = typedChassis.trim()
   return body
 }
 
@@ -58,13 +57,12 @@ function FieldInput({ field, value, onChange }) {
   )
 }
 
-// Screen 2: upload the invoice and type the chassis number, then confirm every field the AI read.
+// Screen 2: upload the invoice, then review and confirm the extracted details.
 export default function Car() {
   const { app, setApp } = useApplication()
   const navigate = useNavigate()
   const doc = app.invoice
 
-  const [typedChassis, setTypedChassis] = useState(app.vehicle?.chassis_no ?? '')
   const [values, setValues] = useState(() => startingValues(app))
   const [confirmed, setConfirmed] = useState(() => allConfirmed(Boolean(app.vehicle)))
   const [uploading, setUploading] = useState(false)
@@ -98,7 +96,7 @@ export default function Car() {
     setFixes([])
     setFlagged(null)
     try {
-      const { problems, application } = await confirmVehicle(app.id, toRequestBody(values, typedChassis))
+      const { problems, application } = await confirmVehicle(app.id, toRequestBody(values))
       setApp(application)
       const customerFixes = problems.filter((p) => p.customer_can_fix)
       if (customerFixes.length) {
@@ -133,7 +131,7 @@ export default function Car() {
 
   const missing = INVOICE_FIELDS.filter((f) => !f.optional && !values[f.name].trim())
   const unconfirmed = INVOICE_FIELDS.filter((f) => !confirmed[f.name])
-  const canConfirm = typedChassis.trim() && missing.length === 0 && unconfirmed.length === 0
+  const canConfirm = missing.length === 0 && unconfirmed.length === 0
 
   function setField(name, value) {
     setValues((v) => ({ ...v, [name]: value }))
@@ -161,26 +159,6 @@ export default function Car() {
             View the invoice you uploaded
           </a>
         )}
-
-        <label className="block text-sm font-medium text-slate-700">
-          Chassis number, typed by you
-          <input
-            className={`${inputClass} font-mono uppercase tracking-wider`}
-            value={typedChassis}
-            onChange={(e) => {
-              setTypedChassis(e.target.value)
-              setFlagged(null)
-            }}
-            maxLength={25}
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="MA3EWDE1S00123456"
-          />
-          <span className="mt-1 block font-normal text-slate-500">
-            17 letters and digits, on the invoice and stamped on the car. Chassis numbers never use I, O or Q. We check
-            it against the invoice.
-          </span>
-        </label>
       </Card>
 
       {wrongDocument && (
@@ -271,11 +249,9 @@ export default function Car() {
                 </Button>
                 {!canConfirm && (
                   <p className="text-sm text-slate-500">
-                    {!typedChassis.trim()
-                      ? 'Type the chassis number above.'
-                      : missing.length
-                        ? `Fill in: ${missing.map((f) => f.label.toLowerCase()).join(', ')}.`
-                        : 'Tick the box above to confirm the details.'}
+                    {missing.length
+                      ? `Fill in: ${missing.map((f) => f.label.toLowerCase()).join(', ')}.`
+                      : 'Tick the box above to confirm the details.'}
                   </p>
                 )}
               </div>
