@@ -1,12 +1,12 @@
-import { useEffect, useState } from 'react'
-import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router'
-import { ensureCsrfCookie, getHealth } from './api'
-import { STEPS } from './appState'
+import { useEffect, useLayoutEffect } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
+import { ensureCsrfCookie } from './api'
 import ApplicationProvider from './components/ApplicationProvider'
 import ApplyLayout from './components/ApplyLayout'
 import OpsLayout from './components/OpsLayout'
 import Car from './pages/Car'
 import Details from './pages/Details'
+import Home from './pages/Home'
 import IdProof from './pages/IdProof'
 import Login from './pages/Login'
 import Needs from './pages/Needs'
@@ -16,62 +16,14 @@ import OpsReview from './pages/ops/OpsReview'
 import Plans from './pages/Plans'
 import Result from './pages/Result'
 
-function HealthBadge() {
-  const [health, setHealth] = useState(null)
-  const [error, setError] = useState(null)
+function ScrollToTop() {
+  const { pathname, hash } = useLocation()
 
-  useEffect(() => {
-    getHealth()
-      .then(setHealth)
-      .catch((err) => setError(err.message))
-  }, [])
+  useLayoutEffect(() => {
+    if (!hash) window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [pathname, hash])
 
-  if (error) {
-    return <p className="text-sm text-red-700">API not reachable: {error}</p>
-  }
-  if (!health) {
-    return <p className="text-sm text-slate-500">Checking services…</p>
-  }
-  const ai = health.ai_service
-  return (
-    <ul className="space-y-1 text-sm">
-      <li className="text-emerald-700">API: {health.status}</li>
-      <li className={ai.ok ? 'text-emerald-700' : 'text-amber-700'}>
-        AI service: {ai.ok ? `ok (${ai.mode} mode)` : 'offline, the form still works without it'}
-      </li>
-    </ul>
-  )
-}
-
-function Page({ title, children }) {
-  return (
-    <main className="mx-auto max-w-xl p-6">
-      <h1 className="text-2xl font-semibold text-slate-900">{title}</h1>
-      <div className="mt-2 text-slate-600">{children}</div>
-    </main>
-  )
-}
-
-function Home() {
-  return (
-    <Page title="FirstCover">
-      <p>Insurance for your new car in about 10 minutes. Upload your invoice and we fill in the details for you.</p>
-      <ol className="mt-4 list-decimal space-y-1 pl-5 text-sm">
-        {STEPS.map((step) => (
-          <li key={step.id}>{step.label}</li>
-        ))}
-      </ol>
-      <Link
-        to="/apply"
-        className="mt-6 inline-block rounded-md bg-sky-700 px-4 py-2 font-medium text-white hover:bg-sky-800"
-      >
-        Start or continue
-      </Link>
-      <div className="mt-8 border-t border-slate-200 pt-4">
-        <HealthBadge />
-      </div>
-    </Page>
-  )
+  return null
 }
 
 export default function App() {
@@ -82,6 +34,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />

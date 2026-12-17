@@ -27,7 +27,7 @@ export default function OpsLogin() {
   }
 
   return (
-    <main className="mx-auto max-w-sm p-6">
+    <main className="fc-fade-in mx-auto max-w-sm p-6">
       <h1 className="text-2xl font-semibold text-slate-900">Ops review login</h1>
       <p className="mt-2 text-slate-600">For FirstCover staff who review flagged applications.</p>
       <form onSubmit={handleSubmit} className="mt-6 space-y-4">

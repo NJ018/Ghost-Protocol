@@ -5,7 +5,7 @@ export const inputClass =
 
 const buttonStyles = {
   primary:
-    'bg-gradient-to-r from-sky-600 to-violet-500 text-white shadow-lg shadow-sky-600/25 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-sky-600/30 disabled:hover:translate-y-0',
+    'bg-sky-800 text-white shadow-md shadow-sky-800/20 hover:bg-sky-700 hover:shadow-lg motion-safe:hover:-translate-y-0.5 disabled:hover:translate-y-0',
   secondary: 'border border-slate-200 bg-white/80 text-slate-800 shadow-sm backdrop-blur hover:border-slate-300 hover:bg-white',
   link: 'px-0 py-0 text-sky-700 hover:text-violet-600 hover:underline underline-offset-4',
 }
@@ -15,7 +15,7 @@ export function Button({ variant = 'primary', busy = false, disabled, className 
   return (
     <button
       type="button"
-      className={`inline-flex items-center justify-center gap-2 rounded-full font-semibold transition duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${padding} ${buttonStyles[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-full font-semibold transition duration-200 motion-safe:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${padding} ${buttonStyles[variant]} ${className}`}
       disabled={disabled || busy}
       {...props}
     >
@@ -54,7 +54,7 @@ export function Spinner({ small = false, label }) {
 export function Card({ className = '', children }) {
   return (
     <section
-      className={`fc-card rounded-2xl border border-white/60 bg-white/80 p-5 shadow-xl shadow-slate-900/5 ring-1 ring-slate-900/5 backdrop-blur-xl sm:p-8 ${className}`}
+      className={`fc-card rounded-2xl border border-sky-200/70 bg-white/85 p-5 shadow-lg shadow-sky-900/5 sm:p-8 ${className}`}
     >
       {children}
     </section>
@@ -64,7 +64,7 @@ export function Card({ className = '', children }) {
 export function PageHeading({ title, children }) {
   return (
     <header className="mb-8">
-      <h1 className="bg-gradient-to-r from-slate-900 via-sky-800 to-violet-700 bg-clip-text text-3xl font-bold tracking-tight text-transparent sm:text-4xl">
+      <h1 className="fc-section-title">
         {title}
       </h1>
       {children && <p className="mt-2 max-w-2xl text-base text-slate-600 sm:text-lg">{children}</p>}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, Outlet, useNavigate } from 'react-router'
+import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { getMe, logout } from '../api'
 import { Alert, Button, Spinner } from './ui'
 
@@ -9,6 +9,7 @@ const STAFF = new Set(['ops_reviewer', 'admin'])
 // message to customers instead of the queue. The API checks the role again on every call.
 export default function OpsLayout() {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const [me, setMe] = useState(undefined) // undefined while loading, null when logged out
   const [error, setError] = useState(null)
   const [leaving, setLeaving] = useState(false)
@@ -44,7 +45,13 @@ export default function OpsLayout() {
         You're logged in as a customer. <Link to="/apply" className="font-medium underline">Go to your application</Link>
       </Alert>
     )
-  } else body = <Outlet context={{ me }} />
+  } else {
+    body = (
+      <div key={pathname} className="fc-fade-in">
+        <Outlet context={{ me }} />
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen">
