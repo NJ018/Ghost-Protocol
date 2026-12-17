@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { uploadDocument } from '../api'
 import { stepPath, useApplication } from '../appState'
 import UploadBox from '../components/UploadBox'
@@ -37,7 +37,8 @@ export default function IdProof() {
 
   const problems = doc?.problems ?? []
   const toFix = problems.filter((p) => p.customer_can_fix)
-  const forReview = problems.filter((p) => !p.customer_can_fix)
+  const forReview = problems.filter((p) => !p.customer_can_fix && p.code !== 'NAME_MISMATCH')
+  const nameMismatch = doc?.status === 'extracted' && app.flags.includes('NAME_MISMATCH')
   const canContinue = Boolean(doc) && doc.status !== 'needs_reupload'
 
   return (
@@ -56,6 +57,14 @@ export default function IdProof() {
           onUpload={handleUpload}
         />
         {error && <Alert className="mt-4">{error}</Alert>}
+        {nameMismatch && (
+          <Alert tone="warning" title="The names on your invoice and ID don’t match" className="mt-4">
+            <p>Check that both documents are yours. You can upload a replacement ID above. If you submit with this mismatch, a reviewer will check both documents.</p>
+            <Link to={stepPath('car')} className="mt-2 inline-block font-semibold underline underline-offset-4">
+              Check your invoice
+            </Link>
+          </Alert>
+        )}
       </Card>
 
       {toFix.map((p) => (
@@ -70,6 +79,12 @@ export default function IdProof() {
         </Alert>
       )}
 
+      {forReview.map((p) => (
+        <Alert key={p.code} tone="warning" title="This needs review">
+          {p.message} You can still carry on and see your prices.
+        </Alert>
+      ))}
+
       {doc?.status === 'extracted' && (
         <Card>
           <h2 className="text-lg font-semibold text-slate-900">What we read</h2>
@@ -81,11 +96,6 @@ export default function IdProof() {
             <dt className="text-slate-500">ID number</dt>
             <dd className="font-mono text-slate-900">{maskedId(doc.fields.id_last4)}</dd>
           </dl>
-          {forReview.map((p) => (
-            <Alert key={p.code} tone="info" className="mt-4">
-              {p.message} You can still carry on and see your prices.
-            </Alert>
-          ))}
         </Card>
       )}
 

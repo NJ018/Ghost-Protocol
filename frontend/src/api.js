@@ -65,7 +65,8 @@ async function request(path, init = {}) {
     ) {
       window.location.assign(loginPage)
     }
-    throw new ApiError(response.status, errorMessage(data, response.status))
+    const problems = Array.isArray(data?.problems) ? data.problems : []
+    throw new ApiError(response.status, errorMessage(data, response.status), problems)
   }
   return data
 }

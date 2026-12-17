@@ -245,7 +245,12 @@ def test_the_custom_builder_body_is_accepted(api):
 
 def test_name_mismatch_is_flagged_quoted_and_sent_to_review(api, ai):
     ai.id_proof["fields"]["full_name"] = "Rohan Mehta"
-    state = api.through_documents()
+    api.start()
+    assert api.invoice().status_code == 201
+    assert api.vehicle().status_code == 200
+    response = api.id_proof()
+    assert response.status_code == 201
+    state = response.json()["application"]
     assert state["status"] == "FLAGGED" and state["flags"] == ["NAME_MISMATCH"]
 
     api.preferences()
@@ -255,6 +260,17 @@ def test_name_mismatch_is_flagged_quoted_and_sent_to_review(api, ai):
     final = api.submit(quote.json()["id"]).json()
     assert final["status"] == "IN_REVIEW" and final["policy_number"] is None
     assert ReviewTask.objects.get().reasons == ["NAME_MISMATCH"]
+
+
+def test_replacing_mismatched_id_clears_the_flag_in_the_upload_response(api, ai):
+    ai.id_proof["fields"]["full_name"] = "Rohan Mehta"
+    assert api.through_documents()["flags"] == ["NAME_MISMATCH"]
+
+    ai.id_proof["fields"]["full_name"] = INVOICE["buyer_name"]
+    response = api.id_proof()
+    assert response.status_code == 201
+    state = response.json()["application"]
+    assert state["status"] == "VERIFIED" and state["flags"] == []
 
 
 def test_name_check_uses_what_the_ai_read_not_what_was_typed(api, ai):

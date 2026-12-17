@@ -28,11 +28,11 @@ function toRequestBody(values) {
   return body
 }
 
-function FieldInput({ field, value, onChange }) {
+function FieldInput({ field, value, onChange, invalid }) {
   if (field.options) {
     const options = value && !field.options.includes(value) ? [value, ...field.options] : field.options
     return (
-      <select className={inputClass} value={value} onChange={onChange} required={!field.optional}>
+      <select className={inputClass} value={value} onChange={onChange} required={!field.optional} aria-invalid={invalid || undefined}>
         <option value="">Choose…</option>
         {options.map((option) => (
           <option key={option} value={option}>
@@ -53,6 +53,7 @@ function FieldInput({ field, value, onChange }) {
       value={value}
       onChange={onChange}
       required={!field.optional}
+      aria-invalid={invalid || undefined}
     />
   )
 }
@@ -108,7 +109,8 @@ export default function Car() {
         navigate(stepPath('id'))
       }
     } catch (err) {
-      setSaveError(err.message)
+      if (err.problems?.length) setFixes(err.problems)
+      else setSaveError(err.message)
     } finally {
       setSaving(false)
     }
@@ -128,6 +130,7 @@ export default function Car() {
     }
   }
   const wrongFields = new Set(fixes.flatMap((p) => p.fields))
+  const reviewFields = new Set(flagged?.flatMap((p) => p.fields))
 
   const missing = INVOICE_FIELDS.filter((f) => !f.optional && !values[f.name].trim())
   const unconfirmed = INVOICE_FIELDS.filter((f) => !confirmed[f.name])
@@ -136,6 +139,7 @@ export default function Car() {
   function setField(name, value) {
     setValues((v) => ({ ...v, [name]: value }))
     setConfirmed((c) => ({ ...c, [name]: true })) // typing a value counts as checking it
+    setFixes((current) => current.filter((p) => !p.fields.includes(name)))
     setFlagged(null) // changed after saving: confirm again
   }
 
@@ -191,7 +195,7 @@ export default function Car() {
                 const isWrong = wrongFields.has(field.name)
                 const frame = isWrong
                   ? 'border-red-300 bg-red-50'
-                  : needsCheck
+                  : needsCheck || reviewFields.has(field.name)
                     ? 'border-amber-300 bg-amber-50'
                     : 'border-slate-200'
                 return (
@@ -199,7 +203,12 @@ export default function Car() {
                     <label className="block text-sm font-medium text-slate-700">
                       {field.label}
                       {field.optional && <span className="font-normal text-slate-500"> (optional)</span>}
-                      <FieldInput field={field} value={values[field.name]} onChange={(e) => setField(field.name, e.target.value)} />
+                      <FieldInput
+                        field={field}
+                        value={values[field.name]}
+                        onChange={(e) => setField(field.name, e.target.value)}
+                        invalid={isWrong}
+                      />
                     </label>
                     {needsCheck && (
                       <p className="mt-1 text-xs text-amber-800">We weren't sure we read this correctly. Please check it.</p>
@@ -232,7 +241,7 @@ export default function Car() {
 
             {flagged ? (
               <div className="mt-4 space-y-4">
-                <Alert tone="info" title="Saved. A reviewer will check something before your policy is issued">
+                <Alert tone="warning" title="Saved. These details need review">
                   <ul className="list-disc pl-5">
                     {flagged.map((p) => (
                       <li key={p.code}>{flagText(p.code)}</li>
